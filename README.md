@@ -172,8 +172,8 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=4`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=5`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=6`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=7`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
 
 ### ☁️ Sincronización entre PC y celular
@@ -191,14 +191,27 @@ La app puede mantener los datos iguales en todos tus dispositivos usando
 **Firebase Realtime Database** (plan gratuito *Spark*), sin backend propio.
 
 ### Cómo se usa (una vez configurado)
-1. En cada dispositivo, tocá el botón **☁️** de la cabecera.
-2. Escribí el **mismo código** en todos (ej: `ivan-gastos-7f3a9c`). Es como una
-   contraseña: **no lo compartas**.
+1. La primera vez que abrís la app aparece una **bienvenida** que explica para qué sirve
+   el código. Tocá **☁️ Activar sincronización** (o el botón **☁️** de la cabecera cuando
+   quieras).
+2. La app ya propone un código aleatorio tipo `gastos-lupa-7291`. Podés tocar
+   **🎲 Generar otro** si no te gusta, o **📋 Copiar código** para llevarlo a otro
+   dispositivo. Usá el **mismo código** en todos tus dispositivos: es como tu usuario.
 3. Listo. Los cambios se suben solos y bajan en el otro dispositivo. El ícono muestra el
    estado: ✅ sincronizado · 🔄 subiendo · ⏳ conectando · ⚠️ error · ☁️ desactivado.
+   Con la sync activa, el botón ☁️ también tiene **📋 Copiar código** y **✏️ Cambiar código**.
 
 Resolución de conflictos: gana el **último cambio** (se compara `updatedAt`). Para una
 persona usando 2 dispositivos alcanza y sobra.
+
+### Para pasárselo a amigos (sin crear cuentas)
+Mandales solo el link <https://ivanalmestro.github.io/mis-gastos/>, **sin tu código**.
+Cada amigo abre la app, toca ☁️ y genera **su propio código**: así cada uno ve solamente
+sus datos y no se pisan entre todos. No hace falta Firebase Auth ni registrarse.
+
+Si en cambio varios usan **el mismo código**, verán los datos de todos y, como se sube el
+estado completo en cada cambio, el último que escriba puede sobrescribir lo que cargó otro.
+Para grupos de más de una persona conviene un código por persona.
 
 ### Configurar Firebase (5 minutos, una sola vez)
 1. Entrá a <https://console.firebase.google.com> y **creá un proyecto** (podés desactivar

@@ -132,7 +132,8 @@ window.App = window.App || {};
 
   /**
    * Modal con formulario dinámico.
-   * fields: [{ name, label, type, value, placeholder, required, options }]
+   * fields: [{ name, label, type, value, placeholder, required, options,
+   *            help, actions: [{ label, onClick(input, modal) }] }]
    * Resuelve un objeto { name: value } o null si se cancela.
    */
   function form(options) {
@@ -159,7 +160,22 @@ window.App = window.App || {};
             '" placeholder="' + escapeAttr(field.placeholder || '') + '"' +
             (field.required ? ' required' : '') + ' />';
         }
-        return '<div>' + label + control + '</div>';
+
+        var help = field.help
+          ? '<p class="mt-1 text-xs leading-relaxed text-slate-400 dark:text-slate-500">' +
+              escapeAttr(field.help) + '</p>'
+          : '';
+
+        var actions = (field.actions || []).map(function (action, index) {
+          return '<button type="button" class="btn btn-ghost btn-sm" data-field-action="' +
+            escapeAttr(field.name) + '" data-action-index="' + index + '">' +
+            escapeAttr(action.label) + '</button>';
+        }).join('');
+        var actionsHtml = actions
+          ? '<div class="mt-2 flex flex-wrap gap-2">' + actions + '</div>'
+          : '';
+
+        return '<div>' + label + control + help + actionsHtml + '</div>';
       }).join('');
 
       var html =
@@ -178,6 +194,18 @@ window.App = window.App || {};
       var modal = mountModal(html, resolve);
       var formEl = modal.card.querySelector('form');
       var first = formEl.querySelector('input, select');
+
+      // Botones auxiliares del campo (por ejemplo: generar o copiar un código).
+      modal.card.querySelectorAll('[data-field-action]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var name = btn.getAttribute('data-field-action');
+          var index = Number(btn.getAttribute('data-action-index'));
+          var field = fields.filter(function (f) { return f.name === name; })[0];
+          var action = field && field.actions && field.actions[index];
+          if (!action || typeof action.onClick !== 'function') return;
+          action.onClick(formEl.querySelector('[name="' + name + '"]'), modal);
+        });
+      });
 
       formEl.addEventListener('submit', function (ev) {
         ev.preventDefault();

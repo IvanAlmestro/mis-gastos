@@ -27,6 +27,7 @@ window.App = window.App || {};
   var Store = App.Store;
 
   var SETTINGS_KEY = 'gastos-estudiante:sync';
+  var WELCOME_KEY = 'gastos-estudiante:welcome';
   var SDK_VERSION = '10.12.2';
   var SDK_BASE = 'https://www.gstatic.com/firebasejs/' + SDK_VERSION + '/';
 
@@ -66,6 +67,63 @@ window.App = window.App || {};
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 64);
+  }
+
+  /* --- Códigos: el "usuario" de cada persona ------------------------------ */
+
+  // Palabras sin acentos para que el código siempre pase las reglas de Firebase.
+  var CODE_WORDS = ['lupa', 'mate', 'torre', 'luna', 'viento', 'sol', 'rio', 'cafe',
+    'bici', 'tango', 'cielo', 'pan', 'sur', 'lago', 'fuego', 'nube', 'playa',
+    'tren', 'libro', 'gato', 'futbol', 'voley', 'mesa', 'silla', 'hoja', 'mar'];
+
+  function randomInt(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var numbers = new Uint32Array(1);
+      window.crypto.getRandomValues(numbers);
+      return numbers[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  /** Genera un código tipo "gastos-lupa-7291", válido para las reglas de Firebase. */
+  function generateCode() {
+    return 'gastos-' + CODE_WORDS[randomInt(CODE_WORDS.length)] + '-' + (1000 + randomInt(9000));
+  }
+
+  function copyFallback(code, done, fail) {
+    var input = document.createElement('textarea');
+    input.value = code;
+    input.setAttribute('readonly', '');
+    input.style.position = 'fixed';
+    input.style.opacity = '0';
+    document.body.appendChild(input);
+    input.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    input.remove();
+    if (ok) done(); else fail();
+  }
+
+  function copyCode(code) {
+    if (!code) return;
+    var done = function () { UI.toast('Código copiado: ' + code, 'success'); };
+    var fail = function () { UI.toast('No se pudo copiar. Seleccioná y copiá el texto a mano.', 'error'); };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () {
+        copyFallback(code, done, fail);
+      });
+    } else {
+      copyFallback(code, done, fail);
+    }
+  }
+
+  function welcomeSeen() {
+    try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { return true; }
+  }
+
+  function markWelcomeSeen() {
+    try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { /* modo privado */ }
   }
 
   /* --- Indicador visual en la cabecera ----------------------------------- */
@@ -213,16 +271,29 @@ window.App = window.App || {};
 
   function askCode(current) {
     return UI.form({
-      title: 'Conectar sincronización',
-      message: 'Elegí un código largo y difícil de adivinar y usá el MISMO en todos tus dispositivos. ' +
-        'Funciona como contraseña (sin login): no lo compartas con nadie.',
-      submitLabel: 'Conectar',
+      title: current ? 'Cambiar código' : 'Tu código de Mis Gastos',
+      message: current
+        ? 'Cualquier dispositivo con este código ve los mismos datos. Conservalo para no perderlos.'
+        : 'Elegimos un código para vos. Funciona como tu usuario: usá el MISMO en todos tus ' +
+          'dispositivos y no se lo pases a nadie si querés que tus datos sean privados.',
+      submitLabel: current ? 'Guardar código' : 'Empezar a sincronizar',
       fields: [{
         name: 'syncCode',
         label: 'Código de sincronización',
-        value: current || '',
-        placeholder: 'ej: ivan-gastos-7f3a9c-k2m8',
-        required: true
+        value: current || generateCode(),
+        placeholder: 'ej: gastos-lupa-7291',
+        required: true,
+        help: 'Largo y difícil de adivinar. Solo minúsculas, números y guiones.',
+        actions: [
+          {
+            label: '🎲 Generar otro',
+            onClick: function (input) { input.value = generateCode(); input.focus(); }
+          },
+          {
+            label: '📋 Copiar código',
+            onClick: function (input) { copyCode(input.value.trim()); }
+          }
+        ]
       }]
     }).then(function (values) {
       if (!values) return;
@@ -254,13 +325,32 @@ window.App = window.App || {};
       message: 'Código: ' + settings.code + ' · Estado: ' + statusText() + '.',
       options: [
         { label: '☁️ Sincronizar ahora', value: 'now' },
+        { label: '📋 Copiar código', value: 'copy', variant: 'ghost' },
         { label: '✏️ Cambiar código', value: 'change', variant: 'ghost' },
         { label: '🚫 Desconectar', value: 'off', variant: 'danger' }
       ]
     }).then(function (choice) {
       if (choice === 'now') { pushNow(); UI.toast('Sincronizando…', 'info'); }
+      else if (choice === 'copy') copyCode(settings.code);
       else if (choice === 'change') return askCode(settings.code);
       else if (choice === 'off') disable();
+    });
+  }
+
+  /** Se muestra una sola vez, cuando alguien abre la app por primera vez. */
+  function showWelcome() {
+    return UI.choose({
+      title: 'Bienvenido a Mis Gastos 👋',
+      message: 'Tus datos se guardan en este dispositivo. Tocá el botón ☁️ para activar la ' +
+        'sincronización y elegir tu código: con él podés usar la app también desde el celular. ' +
+        'Cada persona debe tener su propio código para ver solo sus datos.',
+      options: [
+        { label: '☁️ Activar sincronización', value: 'sync' },
+        { label: '👍 Entendido', value: 'ok', variant: 'ghost' }
+      ],
+      cancelLabel: 'Ahora no'
+    }).then(function (choice) {
+      if (choice === 'sync') return openPanel();
     });
   }
 
@@ -269,6 +359,11 @@ window.App = window.App || {};
   function init() {
     loadSettings();
     setStatus(settings.enabled ? 'connecting' : 'off');
+
+    if (!settings.enabled && !welcomeSeen()) {
+      markWelcomeSeen();
+      showWelcome();
+    }
 
     var btn = Utils.$('btn-sync');
     if (btn) btn.addEventListener('click', openPanel);
@@ -288,6 +383,7 @@ window.App = window.App || {};
     pushNow: pushNow,
     isConfigured: isConfigured,
     sanitizeCode: sanitizeCode,
+    generateCode: generateCode,
     status: function () { return status; },
     settings: function () { return { enabled: settings.enabled, code: settings.code }; }
   };

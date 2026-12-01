@@ -21,6 +21,7 @@ window.App = window.App || {};
     category: 'all',
     chartType: 'doughnut',
     grouping: 'group', // 'group' = por categoría · 'sub' = por subcategoría
+    evolutionRange: 6, // meses que muestra el gráfico de evolución
     showPaidBills: true,
     theme: 'light' // lo actualiza App.Theme al arrancar
   };
@@ -57,6 +58,10 @@ window.App = window.App || {};
       $('view-' + view).classList.toggle('hidden', view !== ui.view);
     });
 
+    // En la vista de Gastos el formulario ya está a la vista: no hace falta el FAB.
+    var quickAdd = $('btn-quick-add');
+    if (quickAdd) quickAdd.hidden = ui.view === 'gastos';
+
     if (ui.view === 'resumen') App.Budget.render();
     else if (ui.view === 'gastos') App.Expenses.render();
     else if (ui.view === 'estadisticas') App.Stats.render();
@@ -91,6 +96,11 @@ window.App = window.App || {};
     $('tabs').addEventListener('click', function (ev) {
       var tab = ev.target.closest('.tab');
       if (tab) setView(tab.getAttribute('data-view'));
+    });
+
+    // Botón flotante: abre el formulario de gasto desde cualquier vista.
+    $('btn-quick-add').addEventListener('click', function () {
+      App.Expenses.openQuickAdd();
     });
 
     // Navegación de meses
@@ -170,12 +180,14 @@ window.App = window.App || {};
       });
     }
 
-    // Atajos de teclado: 1-4 cambian de vista y "D" alterna el tema.
+    // Atajos de teclado: 1-4 cambian de vista, "N" anota un gasto y "D" alterna el tema.
     document.addEventListener('keydown', function (ev) {
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       if (ev.target && ev.target.matches && ev.target.matches('input, select, textarea')) return;
+      if ($('modal-root').firstChild) return; // hay un modal abierto
 
       if (ev.key === 'd' || ev.key === 'D') { App.Theme.toggle(); return; }
+      if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); App.Expenses.openQuickAdd(); return; }
 
       var index = ['1', '2', '3', '4'].indexOf(ev.key);
       if (index >= 0) setView(VIEWS[index]);

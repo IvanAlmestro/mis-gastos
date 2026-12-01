@@ -47,6 +47,77 @@ window.App = window.App || {};
     if (instance) { instance.destroy(); instance = null; }
   }
 
+  /* --- Gráfico de evolución mensual (instancia aparte) ------------------- */
+  var evolutionInstance = null;
+
+  function destroyEvolution() {
+    if (evolutionInstance) { evolutionInstance.destroy(); evolutionInstance = null; }
+  }
+
+  /**
+   * Dibuja la evolución de gastos por mes.
+   * @param {HTMLCanvasElement} canvas
+   * @param {string[]} labels
+   * @param {number[]} values
+   */
+  function renderEvolution(canvas, labels, values) {
+    if (!canvas || !isReady()) return false;
+
+    destroyEvolution();
+    var c = palette();
+
+    evolutionInstance = new window.Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: values,
+          backgroundColor: withAlpha('#4f46e5', 0.78),
+          hoverBackgroundColor: '#4f46e5',
+          borderWidth: 0,
+          borderRadius: 8,
+          maxBarThickness: 46
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: c.tooltipBg,
+            titleColor: c.tooltipText,
+            bodyColor: c.tooltipText,
+            padding: 10,
+            cornerRadius: 8,
+            displayColors: false,
+            callbacks: {
+              label: function (ctx) { return Utils.money(ctx.parsed.y) + ' en gastos'; }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false, drawBorder: false },
+            ticks: { color: c.label, font: { size: 11, weight: '600' }, maxRotation: 0, autoSkip: true }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: c.grid, drawBorder: false },
+            ticks: {
+              color: c.tick,
+              font: { size: 11 },
+              callback: function (value) { return Utils.money(value); }
+            }
+          }
+        },
+        animation: { duration: 400 }
+      }
+    });
+
+    return true;
+  }
+
   /**
    * Dibuja el gráfico de gasto por categoría.
    * @param {HTMLCanvasElement} canvas
@@ -125,5 +196,11 @@ window.App = window.App || {};
     });
   }
 
-  App.Charts = { render: render, destroy: destroy, isReady: isReady };
+  App.Charts = {
+    render: render,
+    renderEvolution: renderEvolution,
+    destroy: destroy,
+    destroyEvolution: destroyEvolution,
+    isReady: isReady
+  };
 })(window.App);

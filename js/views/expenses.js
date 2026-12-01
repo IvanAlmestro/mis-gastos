@@ -180,6 +180,7 @@ window.App = window.App || {};
           '</div>' +
           '<span class="row-amount text-rose-600 dark:text-rose-400">− ' + Utils.money(expense.amount) + '</span>' +
           '<div class="flex gap-1">' +
+            '<button type="button" class="icon-btn" data-action="duplicate" title="Duplicar" aria-label="Duplicar gasto">⧉</button>' +
             '<button type="button" class="icon-btn" data-action="edit" title="Editar" aria-label="Editar">✎</button>' +
             '<button type="button" class="icon-btn danger" data-action="delete" title="Eliminar" aria-label="Eliminar">🗑</button>' +
           '</div>' +
@@ -237,6 +238,50 @@ window.App = window.App || {};
     $('expense-cancel-edit').classList.remove('hidden');
     renderCategoryChips();
     $('expense-description').focus();
+  }
+
+  /* --- Acciones rápidas -------------------------------------------------- */
+
+  function scrollToForm() {
+    var form = $('expense-form');
+    var card = form && form.closest ? form.closest('.card') : null;
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function focusFormField(id) {
+    setTimeout(function () {
+      var field = $(id);
+      if (!field) return;
+      field.focus();
+      if (field.select) field.select();
+    }, 120);
+  }
+
+  /** Abre la vista de Gastos con el formulario limpio (botón flotante / tecla N). */
+  function openQuickAdd() {
+    App.setView('gastos');
+    resetForm();
+    scrollToForm();
+    focusFormField('expense-description');
+  }
+
+  /** Copia un gasto existente al formulario para cargarlo de nuevo con la fecha de hoy. */
+  function startDuplicate(id) {
+    var expense = Store.expenses().filter(function (e) { return e.id === id; })[0];
+    if (!expense) return;
+
+    App.setView('gastos');
+    resetForm();
+    $('expense-description').value = expense.description;
+    $('expense-amount').value = expense.amount;
+    $('expense-date').value = Utils.todayISO();
+    $('expense-category').value = Store.categoryById(expense.categoryId).id;
+    $('expense-method').value = expense.method;
+    $('expense-form-title').textContent = 'Duplicar gasto';
+    renderCategoryChips();
+    scrollToForm();
+    focusFormField('expense-amount');
+    UI.toast('Gasto copiado al formulario. Ajustá lo que necesites y guardá.', 'info');
   }
 
   /* --- Creación de categorías propias ------------------------------------ */
@@ -358,26 +403,26 @@ window.App = window.App || {};
       renderList();
     });
 
-    // Editar / eliminar desde el historial
+    // Editar / duplicar / eliminar desde el historial
     $('expense-list').addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-action]');
       if (!btn) return;
       var id = btn.closest('[data-id]').getAttribute('data-id');
+      var action = btn.getAttribute('data-action');
 
-      if (btn.getAttribute('data-action') === 'edit') {
+      if (action === 'edit') {
         startEdit(id);
-      } else {
-        UI.confirm({
-          title: '¿Eliminar este gasto?',
-          message: 'Esta acción no se puede deshacer.',
-          confirmLabel: 'Eliminar',
-          danger: true
-        }).then(function (ok) {
-          if (!ok) return;
-          if (editingId === id) resetForm();
-          Store.removeExpense(id);
-          UI.toast('Gasto eliminado.', 'info');
-        });
+      } else if (action === 'duplicate') {
+        startDuplicate(id);
+      } else if (action === 'delete') {
+        var expense = Store.expenses().filter(function (e) { return e.id === id; })[0];
+        if (!expense) return;
+        if (editingId === id) resetForm();
+        Store.removeExpense(id);
+        UI.actionToast('Gasto eliminado: ' + expense.description, 'Deshacer', function () {
+          Store.addExpense(expense);
+          UI.toast('Gasto restaurado.', 'success');
+        }, { icon: '🗑️' });
       }
     });
   }
@@ -396,6 +441,7 @@ window.App = window.App || {};
       bind();
     },
     render: render,
-    resetForm: resetForm
+    resetForm: resetForm,
+    openQuickAdd: openQuickAdd
   };
 })(window.App);

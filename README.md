@@ -93,13 +93,20 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - **Medios de pago**: solo **Efectivo** y **Débito / Transferencia** (por defecto).
   Los gastos viejos con *Mercado Pago / Billetera* se migran automáticamente a débito/transferencia.
 - Historial con **buscador** (descripción, grupo/subcategoría o medio de pago), **filtro por
-  subcategoría** agrupado y botones de **editar** y **eliminar**.
+  subcategoría** agrupado y botones de **editar**, **duplicar** (⧉, copia el gasto al
+  formulario con la fecha de hoy para volver a cargarlo) y **eliminar**.
+- **Deshacer al eliminar**: el gasto se borra al instante y queda un aviso con el botón
+  **Deshacer** durante unos segundos. Lo mismo aplica a ingresos y vencimientos, así que
+  ya no hace falta confirmar cada borrado con un modal.
 
 ### 3. Estadísticas para recortar gastos
 - Gráfico **Chart.js** con el monto y el porcentaje, con dos modos: **🍩 torta** y
   **📊 barras horizontales**, y un selector para verlo **por categoría** (grupos) o
   **por subcategoría** (ej. *Comida · Súper/Despensa*).
 - Desglose numérico con barras de proporción (sigue el selector anterior).
+- **Evolución mensual**: gráfico de barras con el total gastado en los últimos **6 o 12
+  meses** (selector), más una comparación del **mes seleccionado contra el anterior** con
+  el monto de cada uno y la variación porcentual.
 - Tres tarjetas de diagnóstico rápido:
   - **Top gastos más grandes** → los 3 gastos individuales más altos del mes.
   - **Categoría más frecuente** → la de mayor cantidad de transacciones (gastos hormiga),
@@ -120,7 +127,10 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - **Modo oscuro** completo (ver más abajo).
 - **Sincronización opcional** entre PC y celular con Firebase (botón **☁️**; ver más abajo).
 - **Exportar / Importar backup JSON** desde la tuerquita **⚙️** de la cabecera (con confirmación antes de reemplazar datos).
-- Atajos de teclado **1–4** para cambiar de vista y **D** para alternar el tema.
+- **Botón flotante “＋ Gasto”** visible en todas las vistas (se oculta en *Gastos*, donde el
+  formulario ya está a la vista): lleva al anotador y deja el cursor en la descripción.
+- Atajos de teclado **1–4** para cambiar de vista, **N** para anotar un gasto y **D** para
+  alternar el tema.
 - Diseño responsive, estados vacíos cuidados y notificaciones (toasts).
 
 ---
@@ -172,8 +182,8 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=8`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=9`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=9`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=10`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
 
 > **Deploy:** el workflow tiene dos pasos (`build` sube el artifact y `deploy` lo
@@ -307,3 +317,8 @@ creación de categorías propias, gráfico y diagnósticos, alertas y pago de ve
 (con descuento automático y deshacer), navegación de meses, persistencia, backup/import,
 el **modo oscuro** (toggle, persistencia, recoloreo del gráfico, icono/ARIA y atajo `D`) y
 la **sincronización** (botón, degradación elegante sin configurar y saneado del código).
+
+Además se probó con **Chrome headless (Puppeteer)** en escritorio y en celular (390 px):
+el botón flotante y el atajo `N`, la duplicación de gastos, el **Deshacer** al eliminar y
+el gráfico de evolución con su comparación mensual, verificando que no haya desbordes
+horizontales ni errores de consola.

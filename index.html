@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
 </head>
 
 <body class="min-h-screen font-sans antialiased">
@@ -344,6 +344,29 @@
         </div>
       </div>
 
+      <!-- Evolución de los últimos meses -->
+      <div class="card">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="section-title">Evolución mensual</h2>
+          <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button id="btn-evolution-6" type="button" class="chart-toggle" aria-pressed="true">6 meses</button>
+            <button id="btn-evolution-12" type="button" class="chart-toggle" aria-pressed="false">12 meses</button>
+          </div>
+        </div>
+
+        <div id="evolution-compare" class="mt-4"></div>
+
+        <div class="relative mt-4 h-64">
+          <canvas id="chart-evolution"></canvas>
+          <div id="evolution-empty" class="absolute inset-0 hidden place-items-center text-center">
+            <div>
+              <p class="text-3xl">📈</p>
+              <p class="mt-2 text-sm font-medium text-slate-400 dark:text-slate-500">Todavía no hay gastos en estos meses.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Tarjetas de diagnóstico rápido -->
       <div class="grid gap-4 md:grid-cols-3">
         <article class="card">
@@ -454,8 +477,14 @@
     </footer>
   </main>
 
+  <!-- Botón flotante para anotar un gasto desde cualquier vista (o con la tecla N) -->
+  <button id="btn-quick-add" type="button" class="fab" title="Anotar gasto (N)" aria-label="Anotar gasto">
+    <span class="fab-plus" aria-hidden="true">＋</span>
+    <span class="fab-text">Gasto</span>
+  </button>
+
   <!-- Contenedores globales para notificaciones y modales -->
-  <div id="toast-container" class="pointer-events-none fixed bottom-4 right-4 z-50 flex w-72 flex-col gap-2"></div>
+  <div id="toast-container" class="pointer-events-none fixed bottom-24 right-4 z-50 flex w-72 flex-col gap-2"></div>
   <div id="modal-root"></div>
 
   <noscript>
@@ -468,21 +497,21 @@
        abriendo el archivo index.html directamente (file://) sin servidor.
        core/ = motor (estado, ui, tema, gráficos, sync) · views/ = pantallas.
 
-       El "?v=8" es un cache-buster: GitHub Pages sirve los archivos con
+       El "?v=9" es un cache-buster: GitHub Pages sirve los archivos con
        cache de 10 minutos, así que al cambiar código hay que subir el número
        para que los dispositivos descarguen la versión nueva sin esperar.
        ===================================================================== -->
-  <script src="js/core/utils.js?v=8"></script>
-  <script src="js/core/store.js?v=8"></script>
-  <script src="js/core/ui.js?v=8"></script>
-  <script src="js/core/charts.js?v=8"></script>
-  <script src="js/core/theme.js?v=8"></script>
-  <script src="js/core/firebase-config.js?v=8"></script>
-  <script src="js/core/sync.js?v=8"></script>
-  <script src="js/views/budget.js?v=8"></script>
-  <script src="js/views/expenses.js?v=8"></script>
-  <script src="js/views/stats.js?v=8"></script>
-  <script src="js/views/bills.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/core/utils.js?v=9"></script>
+  <script src="js/core/store.js?v=9"></script>
+  <script src="js/core/ui.js?v=9"></script>
+  <script src="js/core/charts.js?v=9"></script>
+  <script src="js/core/theme.js?v=9"></script>
+  <script src="js/core/firebase-config.js?v=9"></script>
+  <script src="js/core/sync.js?v=9"></script>
+  <script src="js/views/budget.js?v=9"></script>
+  <script src="js/views/expenses.js?v=9"></script>
+  <script src="js/views/stats.js?v=9"></script>
+  <script src="js/views/bills.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

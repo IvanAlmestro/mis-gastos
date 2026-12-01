@@ -209,17 +209,14 @@ window.App = window.App || {};
           UI.toast('Pago deshecho.', 'info');
         });
       } else if (action === 'delete') {
-        UI.confirm({
-          title: '¿Eliminar este vencimiento?',
-          message: 'Esta acción no se puede deshacer.',
-          confirmLabel: 'Eliminar',
-          danger: true
-        }).then(function (ok) {
-          if (!ok) return;
-          if (editingId === id) resetForm();
-          Store.removeBill(id);
-          UI.toast('Vencimiento eliminado.', 'info');
-        });
+        var bill = Store.bills().filter(function (b) { return b.id === id; })[0];
+        if (!bill) return;
+        if (editingId === id) resetForm();
+        Store.removeBill(id);
+        UI.actionToast('Vencimiento eliminado: ' + bill.name, 'Deshacer', function () {
+          Store.addBill(bill);
+          UI.toast('Vencimiento restaurado.', 'success');
+        }, { icon: '🗑️' });
       }
     });
   }

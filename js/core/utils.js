@@ -43,6 +43,14 @@ window.App = window.App || {};
     return (MONTH_NAMES[month] || '') + ' ' + parts[0];
   }
 
+  /** "2026-11" -> "nov 26" (para ejes de gráficos). */
+  function monthShort(key) {
+    if (!key) return '';
+    var parts = key.split('-');
+    var month = parseInt(parts[1], 10) - 1;
+    return (MONTH_NAMES[month] || '').slice(0, 3) + ' ' + String(parts[0]).slice(2);
+  }
+
   /** "2026-11-16" -> "16/11/2026". */
   function formatDate(iso) {
     if (!iso) return '—';
@@ -156,6 +164,7 @@ window.App = window.App || {};
     monthKeyOf: monthKeyOf,
     currentMonthKey: currentMonthKey,
     monthLabel: monthLabel,
+    monthShort: monthShort,
     shiftMonthKey: shiftMonthKey,
     formatDate: formatDate,
     formatDateShort: formatDateShort,

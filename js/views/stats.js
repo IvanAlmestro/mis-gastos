@@ -167,6 +167,73 @@ window.App = window.App || {};
         'Concentra la mayor parte de tu dinero: es la categoría con más margen de mejora.</p>';
   }
 
+  /* --- Evolución de los últimos meses ------------------------------------ */
+
+  function evolutionKeys(month, count) {
+    var keys = [];
+    for (var i = count - 1; i >= 0; i--) keys.push(Utils.shiftMonthKey(month, -i));
+    return keys;
+  }
+
+  function renderEvolution(month) {
+    var range = App.ui.evolutionRange === 12 ? 12 : 6;
+    var keys = evolutionKeys(month, range);
+    var values = keys.map(function (key) { return Store.spentInMonth(key); });
+
+    var current = values[values.length - 1] || 0;
+    var previous = values[values.length - 2] || 0;
+    var diff = current - previous;
+    var pct = previous > 0 ? (diff / previous * 100) : null;
+    var trendClass = diff > 0
+      ? 'text-rose-600 dark:text-rose-400'
+      : diff < 0
+        ? 'text-emerald-600 dark:text-emerald-400'
+        : 'text-slate-500 dark:text-slate-400';
+    var trend = pct == null
+      ? '—'
+      : (diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '') + pct.toFixed(1) + '%';
+
+    $('evolution-compare').innerHTML =
+      '<div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">' +
+        '<div>' +
+          '<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mes seleccionado</p>' +
+          '<p class="mt-0.5 text-sm font-bold text-slate-800 dark:text-slate-100">' + Utils.money(current) + '</p>' +
+        '</div>' +
+        '<div>' +
+          '<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Mes anterior</p>' +
+          '<p class="mt-0.5 text-sm font-bold text-slate-800 dark:text-slate-100">' + Utils.money(previous) + '</p>' +
+        '</div>' +
+        '<div>' +
+          '<p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Variación</p>' +
+          '<p class="mt-0.5 text-sm font-bold ' + trendClass + '">' + trend + '</p>' +
+        '</div>' +
+      '</div>';
+
+    var canvas = $('chart-evolution');
+    var empty = $('evolution-empty');
+
+    if (!App.Charts.isReady()) {
+      App.Charts.destroyEvolution();
+      canvas.style.display = 'none';
+      empty.style.display = 'grid';
+      empty.innerHTML = '<p class="text-sm text-slate-400 dark:text-slate-500">No se pudo cargar Chart.js. Revisá tu conexión a internet.</p>';
+      return;
+    }
+
+    if (!values.some(function (value) { return value > 0; })) {
+      App.Charts.destroyEvolution();
+      canvas.style.display = 'none';
+      empty.style.display = 'grid';
+      empty.innerHTML = '<div><p class="text-3xl">📈</p>' +
+        '<p class="mt-2 text-sm font-medium text-slate-400 dark:text-slate-500">Todavía no hay gastos en estos meses.</p></div>';
+      return;
+    }
+
+    canvas.style.display = 'block';
+    empty.style.display = 'none';
+    App.Charts.renderEvolution(canvas, keys.map(Utils.monthShort), values);
+  }
+
   /* --- Render ------------------------------------------------------------ */
 
   function render() {
@@ -177,6 +244,7 @@ window.App = window.App || {};
 
     renderChart(totals);
     renderBreakdown(totals, spent);
+    renderEvolution(month);
     renderTopExpenses(month);
     renderFrequent(totals);
     renderImpact(month, totals);
@@ -206,6 +274,19 @@ window.App = window.App || {};
       App.ui.grouping = 'sub';
       $('btn-stats-group').setAttribute('aria-pressed', 'false');
       $('btn-stats-sub').setAttribute('aria-pressed', 'true');
+      render();
+    });
+
+    $('btn-evolution-6').addEventListener('click', function () {
+      App.ui.evolutionRange = 6;
+      $('btn-evolution-6').setAttribute('aria-pressed', 'true');
+      $('btn-evolution-12').setAttribute('aria-pressed', 'false');
+      render();
+    });
+    $('btn-evolution-12').addEventListener('click', function () {
+      App.ui.evolutionRange = 12;
+      $('btn-evolution-6').setAttribute('aria-pressed', 'false');
+      $('btn-evolution-12').setAttribute('aria-pressed', 'true');
       render();
     });
   }

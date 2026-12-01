@@ -175,17 +175,14 @@ window.App = window.App || {};
       if (btn.getAttribute('data-action') === 'edit') {
         startEdit(id);
       } else {
-        UI.confirm({
-          title: '¿Eliminar este ingreso?',
-          message: 'Esta acción no se puede deshacer.',
-          confirmLabel: 'Eliminar',
-          danger: true
-        }).then(function (ok) {
-          if (!ok) return;
-          if (editingId === id) resetForm();
-          Store.removeIncome(id);
-          UI.toast('Ingreso eliminado.', 'info');
-        });
+        var income = Store.incomes().filter(function (i) { return i.id === id; })[0];
+        if (!income) return;
+        if (editingId === id) resetForm();
+        Store.removeIncome(id);
+        UI.actionToast('Ingreso eliminado: ' + income.concept, 'Deshacer', function () {
+          Store.addIncome(income);
+          UI.toast('Ingreso restaurado.', 'success');
+        }, { icon: '🗑️' });
       }
     });
   }

@@ -33,6 +33,55 @@ window.App = window.App || {};
     }, 2800);
   }
 
+  /**
+   * Notificación con un botón de acción (por ejemplo "Deshacer").
+   * Si el usuario toca el botón se ejecuta `onAction`; si no, se cierra sola.
+   */
+  function actionToast(message, actionLabel, onAction, options) {
+    var container = $('toast-container');
+    var opts = options || {};
+
+    if (!container) {
+      if (typeof onAction === 'function') onAction();
+      return;
+    }
+
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('data-type', opts.type || 'info');
+    el.innerHTML = '<span>' + (opts.icon || TOAST_ICONS[opts.type] || TOAST_ICONS.info) + '</span>' +
+      '<span class="toast-msg">' + Utils.escapeHtml(message) + '</span>' +
+      '<button type="button" class="toast-action">' + Utils.escapeHtml(actionLabel) + '</button>';
+    container.appendChild(el);
+
+    var closed = false;
+    var timer = setTimeout(remove, opts.duration || 6000);
+
+    function remove() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      el.style.transition = 'opacity .2s, transform .2s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(12px)';
+      setTimeout(function () { el.remove(); }, 200);
+    }
+
+    el.querySelector('.toast-action').addEventListener('click', function () {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      el.remove();
+      if (typeof onAction === 'function') onAction();
+    });
+
+    // Si el usuario deja el mouse encima, damos más tiempo para deshacer.
+    el.addEventListener('mouseenter', function () { if (!closed) clearTimeout(timer); });
+    el.addEventListener('mouseleave', function () {
+      if (!closed) timer = setTimeout(remove, opts.duration || 6000);
+    });
+  }
+
   /* --- Modales ----------------------------------------------------------- */
   /**
    * Monta un modal en el DOM y devuelve un objeto con `close(value)`.
@@ -223,6 +272,7 @@ window.App = window.App || {};
 
   App.UI = {
     toast: toast,
+    actionToast: actionToast,
     confirm: confirm,
     choose: choose,
     form: form

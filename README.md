@@ -119,7 +119,7 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 ### Extras
 - **Modo oscuro** completo (ver más abajo).
 - **Sincronización opcional** entre PC y celular con Firebase (botón **☁️**; ver más abajo).
-- **Exportar / Importar backup JSON** desde la cabecera (con confirmación antes de reemplazar datos).
+- **Exportar / Importar backup JSON** desde la tuerquita **⚙️** de la cabecera (con confirmación antes de reemplazar datos).
 - Atajos de teclado **1–4** para cambiar de vista y **D** para alternar el tema.
 - Diseño responsive, estados vacíos cuidados y notificaciones (toasts).
 
@@ -172,16 +172,20 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=6`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=7`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=7`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=8`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
+
+> **Deploy:** el workflow tiene dos pasos (`build` sube el artifact y `deploy` lo
+> publica). Es a propósito: así `deploy-pages` no busca el artifact antes de que
+> termine de subirse (el error típico es `No artifacts named "github-pages"`).
 
 ### ☁️ Sincronización entre PC y celular
 Por defecto **no** hay sincronización: `localStorage` es **por navegador y por
 dispositivo**, así que lo que cargás en el celular no aparece en la PC (y viceversa).
 La app trae lista una sincronización **gratuita con Firebase** para resolverlo, explicada
 en la sección siguiente. Si no la configurás, seguís moviendo datos con
-**Exportar / Importar JSON** desde la cabecera.
+**Exportar / Importar JSON** desde la tuerquita **⚙️** de la cabecera.
 
 ---
 

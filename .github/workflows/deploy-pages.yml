@@ -11,28 +11,37 @@ permissions:
   pages: write
   id-token: write
 
+# Un deploy a la vez. No cancelamos el que está en curso: así evitamos cortar
+# una publicación a mitad de camino.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  # 1) Empaquetar el sitio estático y subirlo como artifact.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Configurar Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Empaquetar el sitio estático
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .   # index.html, css/ y js/ están en la raíz
 
+  # 2) Publicar el artifact. `needs: build` garantiza que la subida terminó
+  #    antes de que deploy-pages lo busque (esto evita el error "0 artifacts").
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publicar
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

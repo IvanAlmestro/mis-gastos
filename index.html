@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=6" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 
 <body class="min-h-screen font-sans antialiased">
@@ -84,8 +84,24 @@
         </div>
 
         <button id="btn-today" type="button" class="btn btn-ghost">Hoy</button>
-        <button id="btn-export" type="button" class="btn btn-ghost" title="Descargar un backup en JSON">⬇︎ Exportar</button>
-        <button id="btn-import" type="button" class="btn btn-ghost" title="Restaurar desde un backup JSON">⬆︎ Importar</button>
+
+        <!-- Tuerquita: acciones secundarias (backup). Se mantienen los id
+             btn-export / btn-import para que app.js los enganche igual. -->
+        <details id="menu-actions" class="menu">
+          <summary class="btn btn-ghost menu-trigger" title="Más acciones" aria-label="Más acciones">
+            <span aria-hidden="true">⚙️</span>
+          </summary>
+          <div class="menu-panel" role="menu">
+            <button id="btn-export" type="button" class="menu-item" role="menuitem"
+                    title="Descargar un backup en JSON">
+              <span aria-hidden="true">⬇︎</span> Exportar backup
+            </button>
+            <button id="btn-import" type="button" class="menu-item" role="menuitem"
+                    title="Restaurar desde un backup JSON">
+              <span aria-hidden="true">⬆︎</span> Importar backup
+            </button>
+          </div>
+        </details>
 
         <!-- Sincronización en la nube (Firebase, opcional) -->
         <button id="btn-sync" type="button" class="btn btn-ghost" title="Sincronización en la nube" aria-label="Sincronización en la nube">
@@ -452,21 +468,21 @@
        abriendo el archivo index.html directamente (file://) sin servidor.
        core/ = motor (estado, ui, tema, gráficos, sync) · views/ = pantallas.
 
-       El "?v=6" es un cache-buster: GitHub Pages sirve los archivos con
+       El "?v=7" es un cache-buster: GitHub Pages sirve los archivos con
        cache de 10 minutos, así que al cambiar código hay que subir el número
        para que los dispositivos descarguen la versión nueva sin esperar.
        ===================================================================== -->
-  <script src="js/core/utils.js?v=6"></script>
-  <script src="js/core/store.js?v=6"></script>
-  <script src="js/core/ui.js?v=6"></script>
-  <script src="js/core/charts.js?v=6"></script>
-  <script src="js/core/theme.js?v=6"></script>
-  <script src="js/core/firebase-config.js?v=6"></script>
-  <script src="js/core/sync.js?v=6"></script>
-  <script src="js/views/budget.js?v=6"></script>
-  <script src="js/views/expenses.js?v=6"></script>
-  <script src="js/views/stats.js?v=6"></script>
-  <script src="js/views/bills.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/core/utils.js?v=7"></script>
+  <script src="js/core/store.js?v=7"></script>
+  <script src="js/core/ui.js?v=7"></script>
+  <script src="js/core/charts.js?v=7"></script>
+  <script src="js/core/theme.js?v=7"></script>
+  <script src="js/core/firebase-config.js?v=7"></script>
+  <script src="js/core/sync.js?v=7"></script>
+  <script src="js/views/budget.js?v=7"></script>
+  <script src="js/views/expenses.js?v=7"></script>
+  <script src="js/views/stats.js?v=7"></script>
+  <script src="js/views/bills.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

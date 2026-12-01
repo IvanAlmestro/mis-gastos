@@ -227,6 +227,42 @@ select.input option { background: var(--surface); color: var(--text); }
 
 .btn-sm { padding: .35rem .6rem; font-size: .75rem; }
 
+/* --- Menú desplegable (tuerquita de la cabecera) ------------------------- */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu[open] .menu-trigger { background: var(--surface-2); color: var(--text); }
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .4rem);
+  z-index: 50;
+  min-width: 12rem;
+  padding: .35rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: .5rem;
+  border-radius: .55rem;
+  padding: .5rem .6rem;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.menu-item:hover { background: var(--surface-2); color: var(--text); }
+
 .nav-arrow {
   display: grid;
   place-items: center;

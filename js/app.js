@@ -139,6 +139,37 @@ window.App = window.App || {};
       ev.target.value = ''; // permite volver a elegir el mismo archivo
     });
 
+    // Menú de la tuerquita: se cierra al elegir una acción, tocar afuera o Escape.
+    var actionsMenu = $('menu-actions');
+    if (actionsMenu) {
+      var actionsPanel = actionsMenu.querySelector('.menu-panel');
+
+      // Mantiene el panel dentro de la pantalla (en el celular el ícono puede
+      // quedar al inicio de la fila y el menú se saldría por la izquierda).
+      var placeActionsPanel = function () {
+        if (!actionsMenu.open || !actionsPanel) return;
+        actionsPanel.style.left = '0px';
+        actionsPanel.style.right = 'auto';
+        var menuRect = actionsMenu.getBoundingClientRect();
+        var width = actionsPanel.offsetWidth;
+        var left = Math.min(menuRect.right - width, window.innerWidth - width - 8);
+        left = Math.max(8, left);
+        actionsPanel.style.left = (left - menuRect.left) + 'px';
+      };
+
+      actionsMenu.addEventListener('toggle', placeActionsPanel);
+      window.addEventListener('resize', placeActionsPanel);
+      actionsMenu.addEventListener('click', function (ev) {
+        if (ev.target.closest('.menu-item')) actionsMenu.open = false;
+      });
+      document.addEventListener('click', function (ev) {
+        if (actionsMenu.open && !actionsMenu.contains(ev.target)) actionsMenu.open = false;
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && actionsMenu.open) actionsMenu.open = false;
+      });
+    }
+
     // Atajos de teclado: 1-4 cambian de vista y "D" alterna el tema.
     document.addEventListener('keydown', function (ev) {
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;

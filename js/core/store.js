@@ -441,6 +441,28 @@ window.App = window.App || {};
         - Utils.sum(state.expenses, function (e) { return e.amount; }));
     },
 
+    /** Sobrante (o deuda) acumulado hasta el mes anterior al indicado. */
+    carryInToMonth: function (monthKey) {
+      var before = function (item) { return Utils.monthKeyOf(item.date) < monthKey; };
+      return Utils.round2(
+        Utils.sum(state.incomes.filter(before), function (i) { return i.amount; }) -
+        Utils.sum(state.expenses.filter(before), function (e) { return e.amount; })
+      );
+    },
+
+    /**
+     * Saldo disponible hasta el mes indicado: lo que quedó de meses anteriores
+     * más los ingresos del mes menos los gastos del mes. Es el saldo "real" a
+     * esa fecha, así que no cae en negativo solo por no cargar un ingreso nuevo.
+     */
+    availableInMonth: function (monthKey) {
+      return Utils.round2(
+        Store.carryInToMonth(monthKey) +
+        Store.budgetInMonth(monthKey) -
+        Store.spentInMonth(monthKey)
+      );
+    },
+
     /**
      * Totales en un mes, ordenados de mayor a menor.
      * mode 'group' (por defecto) agrupa por categoría de primer nivel;

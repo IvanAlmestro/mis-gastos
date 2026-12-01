@@ -66,12 +66,15 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 ### 1. Resumen de balance (presupuesto mensual)
 - Registro de **ingresos** con concepto, monto, fecha y nota.
 - Tarjetas en tiempo real:
-  - **Dinero disponible total** → todos los ingresos menos todos los gastos (tu plata real).
+  - **Dinero disponible total** → histórico: todos los ingresos menos todos los gastos.
   - **Total gastado en el mes** → con la cantidad de movimientos.
   - **Saldo restante del mes** → con **barra de progreso que cambia de color**
     (verde → ámbar → naranja → rojo según cuánto presupuesto queda).
 - **Filtro por mes/año** (selector + botones ‹ › + botón *Hoy*) para revisar meses anteriores.
-- El presupuesto del mes se calcula como la suma de los ingresos de ese mes.
+- **El saldo no se reinicia cada mes**: el presupuesto disponible del mes es
+  *sobrante de meses anteriores + ingresos del mes* y el saldo restante es ese
+  presupuesto menos los gastos del mes. Así, si en diciembre no cargaste un ingreso
+  nuevo, el saldo sigue mostrando lo que quedó de noviembre en vez de dar negativo.
 
 ### 2. Anotador rápido de gastos
 - Formulario pensado para cargar un gasto en segundos: descripción, monto,

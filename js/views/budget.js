@@ -26,8 +26,11 @@ window.App = window.App || {};
   function renderBalance(month) {
     var available = Store.availableTotal();
     var spent = Store.spentInMonth(month);
-    var budget = Store.budgetInMonth(month);
-    var remaining = Utils.round2(budget - spent);
+    var income = Store.budgetInMonth(month);
+    var carryIn = Store.carryInToMonth(month);
+    // El "presupuesto" del mes incluye lo que quedó de los meses anteriores.
+    var budget = Utils.round2(carryIn + income);
+    var remaining = Store.availableInMonth(month);
     var count = Store.expensesInMonth(month).length;
 
     $('stat-available').textContent = Utils.money(available);
@@ -50,7 +53,7 @@ window.App = window.App || {};
       progress.style.width = '0%';
       progress.style.backgroundColor = '';
       pctLabel.textContent = '—';
-      hint.textContent = 'Sin presupuesto registrado para este mes. Cargá tu ingreso mensual.';
+      hint.textContent = 'Sin presupuesto disponible. Cargá un ingreso o revisá los meses anteriores.';
       return;
     }
 
@@ -59,13 +62,17 @@ window.App = window.App || {};
     progress.style.backgroundColor = progressColor(pct);
     pctLabel.textContent = Math.round(pct) + '%';
 
+    var carryHint = carryIn > 0
+      ? ' (incluye ' + Utils.money(carryIn) + ' sobrantes del mes anterior)'
+      : (carryIn < 0 ? ' (descontás ' + Utils.money(Math.abs(carryIn)) + ' de meses anteriores)' : '');
+
     if (remaining < 0) {
-      hint.textContent = 'Te pasaste del presupuesto por ' + Utils.money(Math.abs(remaining)) + '.';
+      hint.textContent = 'Te pasaste del presupuesto por ' + Utils.money(Math.abs(remaining)) + '.' + carryHint;
       hint.classList.add('hint-danger');
     } else if (pct <= 85) {
-      hint.textContent = 'Te quedan ' + Utils.money(remaining) + ' de ' + Utils.money(budget) + '.';
+      hint.textContent = 'Te quedan ' + Utils.money(remaining) + ' de ' + Utils.money(budget) + carryHint + '.';
     } else {
-      hint.textContent = 'Ojo: te quedan solo ' + Utils.money(remaining) + ' para lo que resta del mes.';
+      hint.textContent = 'Ojo: te quedan solo ' + Utils.money(remaining) + ' para lo que resta del mes.' + carryHint;
       hint.classList.add('hint-warn');
     }
   }

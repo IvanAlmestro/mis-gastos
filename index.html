@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 
 <body class="min-h-screen font-sans antialiased">
@@ -129,7 +129,7 @@
             </div>
             <span class="card-icon bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">💰</span>
           </div>
-          <p class="card-hint">Todos tus ingresos menos todos tus gastos</p>
+          <p class="card-hint">Histórico: todos tus ingresos menos todos tus gastos</p>
         </article>
 
         <article class="card">
@@ -156,7 +156,7 @@
           <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-label="Presupuesto consumido">
             <div id="stat-progress" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-500"></div>
           </div>
-          <p class="card-hint" id="stat-progress-hint">Sin presupuesto registrado para este mes</p>
+          <p class="card-hint" id="stat-progress-hint">Incluye el sobrante de meses anteriores</p>
         </article>
       </div>
 
@@ -452,21 +452,21 @@
        abriendo el archivo index.html directamente (file://) sin servidor.
        core/ = motor (estado, ui, tema, gráficos, sync) · views/ = pantallas.
 
-       El "?v=4" es un cache-buster: GitHub Pages sirve los archivos con
+       El "?v=5" es un cache-buster: GitHub Pages sirve los archivos con
        cache de 10 minutos, así que al cambiar código hay que subir el número
        para que los dispositivos descarguen la versión nueva sin esperar.
        ===================================================================== -->
-  <script src="js/core/utils.js?v=4"></script>
-  <script src="js/core/store.js?v=4"></script>
-  <script src="js/core/ui.js?v=4"></script>
-  <script src="js/core/charts.js?v=4"></script>
-  <script src="js/core/theme.js?v=4"></script>
-  <script src="js/core/firebase-config.js?v=4"></script>
-  <script src="js/core/sync.js?v=4"></script>
-  <script src="js/views/budget.js?v=4"></script>
-  <script src="js/views/expenses.js?v=4"></script>
-  <script src="js/views/stats.js?v=4"></script>
-  <script src="js/views/bills.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/core/utils.js?v=5"></script>
+  <script src="js/core/store.js?v=5"></script>
+  <script src="js/core/ui.js?v=5"></script>
+  <script src="js/core/charts.js?v=5"></script>
+  <script src="js/core/theme.js?v=5"></script>
+  <script src="js/core/firebase-config.js?v=5"></script>
+  <script src="js/core/sync.js?v=5"></script>
+  <script src="js/views/budget.js?v=5"></script>
+  <script src="js/views/expenses.js?v=5"></script>
+  <script src="js/views/stats.js?v=5"></script>
+  <script src="js/views/bills.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

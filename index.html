@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Mis Gastos · Panel del estudiante</title>
-  <meta name="description" content="Control de gastos personales y presupuesto mensual para estudiantes." />
+  <title>Mis Gastos · Presupuesto mensual</title>
+  <meta name="description" content="Control de gastos personales y presupuesto mensual." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>" />
 
   <!-- Tailwind CSS (CDN) -------------------------------------------------- -->
@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
 </head>
 
 <body class="min-h-screen font-sans antialiased">
@@ -67,7 +67,7 @@
         <div class="grid h-10 w-10 place-items-center rounded-xl bg-brand-600 text-lg shadow-card">💸</div>
         <div class="leading-tight">
           <h1 class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">Mis Gastos</h1>
-          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Presupuesto mensual del estudiante</p>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Presupuesto mensual</p>
         </div>
         <span id="header-month-chip"
               class="ml-2 hidden rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 sm:inline dark:bg-brand-500/15 dark:text-brand-300"></span>
@@ -468,21 +468,21 @@
        abriendo el archivo index.html directamente (file://) sin servidor.
        core/ = motor (estado, ui, tema, gráficos, sync) · views/ = pantallas.
 
-       El "?v=7" es un cache-buster: GitHub Pages sirve los archivos con
+       El "?v=8" es un cache-buster: GitHub Pages sirve los archivos con
        cache de 10 minutos, así que al cambiar código hay que subir el número
        para que los dispositivos descarguen la versión nueva sin esperar.
        ===================================================================== -->
-  <script src="js/core/utils.js?v=7"></script>
-  <script src="js/core/store.js?v=7"></script>
-  <script src="js/core/ui.js?v=7"></script>
-  <script src="js/core/charts.js?v=7"></script>
-  <script src="js/core/theme.js?v=7"></script>
-  <script src="js/core/firebase-config.js?v=7"></script>
-  <script src="js/core/sync.js?v=7"></script>
-  <script src="js/views/budget.js?v=7"></script>
-  <script src="js/views/expenses.js?v=7"></script>
-  <script src="js/views/stats.js?v=7"></script>
-  <script src="js/views/bills.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/core/utils.js?v=8"></script>
+  <script src="js/core/store.js?v=8"></script>
+  <script src="js/core/ui.js?v=8"></script>
+  <script src="js/core/charts.js?v=8"></script>
+  <script src="js/core/theme.js?v=8"></script>
+  <script src="js/core/firebase-config.js?v=8"></script>
+  <script src="js/core/sync.js?v=8"></script>
+  <script src="js/views/budget.js?v=8"></script>
+  <script src="js/views/expenses.js?v=8"></script>
+  <script src="js/views/stats.js?v=8"></script>
+  <script src="js/views/bills.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

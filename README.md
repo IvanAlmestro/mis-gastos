@@ -1,7 +1,7 @@
-# 💸 Mis Gastos — Panel de presupuesto para estudiantes
+# 💸 Mis Gastos — Panel de presupuesto mensual
 
 Aplicación web local (**SPA**) para controlar los gastos personales y el presupuesto
-mensual que un estudiante recibe de su familia.
+mensual.
 
 Funciona directamente en el navegador, sin backend ni base de datos: **todos los datos
 se guardan en `localStorage`** y se pueden respaldar/restaurar con un archivo JSON.
@@ -80,8 +80,8 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - Formulario pensado para cargar un gasto en segundos: descripción, monto,
   fecha (por defecto hoy), categoría y medio de pago.
 - **Categorías de dos niveles**: elegís un grupo y después una subcategoría.
-  - **Comida**: Supermercado, Verdulería, Carnicería, Pollería, Panadería, Agua.
-  - **Social**: Juntada de pibes, Bar, Evento.
+  - **Comida**: Súper/Despensa, Verdulería, Carnicería, Pollería, Panadería, Agua.
+  - **Social**: Juntada, Bar, Evento.
   - **Fijos**: Alquiler, Internet, Celular, Otro.
   - **Transporte**: SUBE, Viaje, Gasto bici, Otro.
   - **Actividad física**: Fútbol, Voley, Tenis, Gimnasio.
@@ -98,7 +98,7 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 ### 3. Estadísticas para recortar gastos
 - Gráfico **Chart.js** con el monto y el porcentaje, con dos modos: **🍩 torta** y
   **📊 barras horizontales**, y un selector para verlo **por categoría** (grupos) o
-  **por subcategoría** (ej. *Comida · Supermercado*).
+  **por subcategoría** (ej. *Comida · Súper/Despensa*).
 - Desglose numérico con barras de proporción (sigue el selector anterior).
 - Tres tarjetas de diagnóstico rápido:
   - **Top gastos más grandes** → los 3 gastos individuales más altos del mes.
@@ -172,8 +172,8 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=7`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=8`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=8`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=9`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
 
 > **Deploy:** el workflow tiene dos pasos (`build` sube el artifact y `deploy` lo
@@ -264,7 +264,7 @@ salgan de tu dispositivo**, no configures esta sección: la app sigue siendo 100
 {
   "version": 1,
   "updatedAt": 1794861374900,
-  "categories": [{ "id": "comida-supermercado", "name": "Supermercado", "icon": "🛒", "color": "#10b981", "parentId": "comida", "custom": false }],
+  "categories": [{ "id": "comida-supermercado", "name": "Súper/Despensa", "icon": "🛒", "color": "#10b981", "parentId": "comida", "custom": false }],
   "incomes":  [{ "id": "inc_x", "date": "2026-11-01", "amount": 150000, "concept": "Transferencia mensual", "note": "" }],
   "expenses": [{ "id": "exp_y", "date": "2026-11-03", "amount": 18000, "description": "Súper", "categoryId": "comida-supermercado", "method": "Débito / Transferencia", "billId": null }],
   "bills":    [{ "id": "bill_z", "name": "Internet", "amount": 12000, "dueDate": "2026-11-20", "status": "pendiente", "paidAt": null, "expenseId": null }]
@@ -275,7 +275,7 @@ Los grupos (Comida, Social, Fijos, Transporte, Actividad física, Antojo, Otros)
 definiciones fijas en `js/core/store.js`; cada gasto guarda la **subcategoría** en
 `categoryId`. Al importar o cargar desde `localStorage`, el estado se **normaliza**: se
 garantizan todas las subcategorías por defecto, se migran las categorías de versiones
-anteriores (*Alimentación / Súper* → *Comida · Supermercado*, *Facturas / Servicios* →
+anteriores (*Alimentación / Súper* → *Comida · Súper/Despensa*, *Facturas / Servicios* →
 *Fijos · Otro*, etc.), se convierte *Mercado Pago / Billetera* a *Débito / Transferencia* y
 cualquier categoría inexistente se reasigna a *Otros*. El campo `updatedAt` (marca del
 último cambio) es el que usa la sincronización para decidir qué versión gana.

@@ -42,14 +42,14 @@ window.App = window.App || {};
 
   /* --- Subcategorías (hojas que se pueden asignar a un gasto) ----------- */
   var DEFAULT_CATEGORIES = [
-    { id: 'comida-supermercado', name: 'Supermercado', icon: '🛒', color: '#10b981', parentId: 'comida', custom: false },
+    { id: 'comida-supermercado', name: 'Súper/Despensa', icon: '🛒', color: '#10b981', parentId: 'comida', custom: false },
     { id: 'comida-verduleria',   name: 'Verdulería',   icon: '🥬', color: '#22c55e', parentId: 'comida', custom: false },
     { id: 'comida-carniceria',   name: 'Carnicería',   icon: '🥩', color: '#ef4444', parentId: 'comida', custom: false },
     { id: 'comida-polleria',     name: 'Pollería',     icon: '🍗', color: '#f97316', parentId: 'comida', custom: false },
     { id: 'comida-panaderia',    name: 'Panadería',    icon: '🥖', color: '#eab308', parentId: 'comida', custom: false },
     { id: 'comida-agua',         name: 'Agua',         icon: '💧', color: '#0ea5e9', parentId: 'comida', custom: false },
 
-    { id: 'social-juntada', name: 'Juntada de pibes', icon: '🧉', color: '#ec4899', parentId: 'social', custom: false },
+    { id: 'social-juntada', name: 'Juntada', icon: '🧉', color: '#ec4899', parentId: 'social', custom: false },
     { id: 'social-bar',     name: 'Bar',              icon: '🍻', color: '#f43f5e', parentId: 'social', custom: false },
     { id: 'social-evento',  name: 'Evento',           icon: '🎟️', color: '#a855f7', parentId: 'social', custom: false },
 

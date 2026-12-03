@@ -6,11 +6,12 @@
    - Cada dispositivo elige el MISMO "código de sincronización" (una especie
      de contraseña). Los datos se guardan en Firebase Realtime Database bajo
      la ruta  mis-gastos/<código> .
-   - Cuando cambiás algo localmente, se sube (con un pequeño retraso/debounce).
+   - Cuando cambiás algo localmente, se combina con la nube en una transacción
+     (con un pequeño retraso/debounce).
    - Cuando otro dispositivo cambia algo, este se entera en vivo y lo aplica.
-   - Resolución de conflictos: "gana el último que escribió", comparando el
-     campo `updatedAt` (milisegundos). Es lo más simple y suficiente para un
-     uso personal de 1 persona / 2 dispositivos.
+   - Resolución de conflictos: merge por ítem usando el `updatedAt` de cada
+     entidad y los tombstones de borrado. Dos altas distintas se conservan;
+     solo si se edita el mismo registro gana la versión más nueva.
 
    El SDK de Firebase NO se carga hasta que la sincronización está activada,
    así la app sigue siendo liviana y funciona sin internet.
@@ -28,6 +29,7 @@ window.App = window.App || {};
 
   var SETTINGS_KEY = 'gastos-estudiante:sync';
   var WELCOME_KEY = 'gastos-estudiante:welcome';
+  var LAST_SYNC_KEY = 'gastos-estudiante:last-sync';
   var SDK_VERSION = '10.12.2';
   var SDK_BASE = 'https://www.gstatic.com/firebasejs/' + SDK_VERSION + '/';
 
@@ -35,6 +37,9 @@ window.App = window.App || {};
   var status = 'off'; // off | connecting | syncing | synced | error
   var ref = null;     // referencia de Realtime Database
   var sdkPromise = null;
+  var inFlight = false; // hay una transacción en curso
+  var queued = false;   // llegó otro cambio mientras sincronizábamos
+  var lastSyncAt = 0;   // última sincronización exitosa
 
   /* --- Estado interno ---------------------------------------------------- */
 
@@ -85,9 +90,17 @@ window.App = window.App || {};
     return Math.floor(Math.random() * max);
   }
 
-  /** Genera un código tipo "gastos-lupa-7291", válido para las reglas de Firebase. */
+  /** Token aleatorio largo (sin caracteres confundibles) para el código. */
+  function randomToken(length) {
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    var token = '';
+    for (var i = 0; i < length; i += 1) token += chars[randomInt(chars.length)];
+    return token;
+  }
+
+  /** Genera un código tipo "gastos-luna-k7p2m9qz", válido para Firebase. */
   function generateCode() {
-    return 'gastos-' + CODE_WORDS[randomInt(CODE_WORDS.length)] + '-' + (1000 + randomInt(9000));
+    return 'gastos-' + CODE_WORDS[randomInt(CODE_WORDS.length)] + '-' + randomToken(8);
   }
 
   function copyFallback(code, done, fail) {
@@ -146,13 +159,48 @@ window.App = window.App || {};
       var title = settings.enabled
         ? meta.label + ' · código: ' + settings.code
         : meta.label;
+      if (settings.enabled && lastSyncAt) {
+        title += ' · última: ' + new Date(lastSyncAt).toLocaleString('es-AR');
+      }
       btn.setAttribute('title', title);
       btn.setAttribute('aria-label', title);
     }
+    renderLastSync();
   }
 
   function statusText() {
     return (STATUS_META[status] || STATUS_META.off).label;
+  }
+
+  /* --- Última sincronización visible ------------------------------------- */
+
+  function loadLastSync() {
+    try { lastSyncAt = Number(localStorage.getItem(LAST_SYNC_KEY)) || 0; } catch (e) { lastSyncAt = 0; }
+  }
+
+  function markSynced() {
+    lastSyncAt = Date.now();
+    try { localStorage.setItem(LAST_SYNC_KEY, String(lastSyncAt)); } catch (e) { /* ignorar */ }
+    renderLastSync();
+  }
+
+  function timeAgo(timestamp) {
+    var diff = Date.now() - timestamp;
+    if (diff < 60 * 1000) return 'recién';
+    var minutes = Math.floor(diff / (60 * 1000));
+    if (minutes < 60) return 'hace ' + minutes + ' min';
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return 'hace ' + hours + ' h';
+    var days = Math.floor(hours / 24);
+    if (days < 7) return 'hace ' + days + ' d';
+    return new Date(timestamp).toLocaleDateString('es-AR');
+  }
+
+  function renderLastSync() {
+    var el = Utils.$('sync-last');
+    if (!el) return;
+    if (!settings.enabled) { el.textContent = ''; return; }
+    el.textContent = lastSyncAt ? timeAgo(lastSyncAt) : 'sin sync';
   }
 
   /* --- Carga diferida del SDK de Firebase -------------------------------- */
@@ -184,49 +232,93 @@ window.App = window.App || {};
 
   /* --- Subida / bajada de datos ------------------------------------------ */
 
-  /** Sube el estado local a la nube (si hay conexión activa). */
-  function pushNow() {
-    if (!ref) return;
+  /**
+   * Sincroniza con una transacción de Firebase: en vez de pisar todo el nodo,
+   * combina el estado local con el que está en la nube (por ítem, con
+   * `updatedAt` y tombstones). Así dos dispositivos pueden cargar cosas
+   * distintas casi al mismo tiempo sin borrarse entre sí.
+   */
+  function syncNow() {
+    if (!settings.enabled || !isConfigured()) { setStatus('off'); return Promise.resolve(); }
+    if (!ref) { connect(); return Promise.resolve(); }
+
+    if (inFlight) { queued = true; return Promise.resolve(); }
+
+    inFlight = true;
     setStatus('syncing');
-    ref.set(Store.getState()).then(function () {
+
+    var localSnapshot = JSON.parse(JSON.stringify(Store.getState()));
+
+    return ref.transaction(function (current) {
+      var remote = current && typeof current === 'object' ? current : {};
+      return Store.mergeStates(localSnapshot, remote);
+    }, function (error, committed, snapshot) {
+      inFlight = false;
+
+      if (error) {
+        console.error('[Sync] error al combinar:', error);
+        setStatus('error');
+        UI.toast('No se pudieron sincronizar los cambios.', 'error');
+        return;
+      }
+
+      var server = snapshot ? snapshot.val() : null;
+      var local = Store.getState();
+
+      if (server) {
+        // Aplicamos también lo que llegó de la nube (merge, no reemplazo).
+        var merged = Store.mergeStates(local, server);
+        if (!Store.stateEquals(merged, local)) {
+          Store.applySnapshot(merged, { silent: true });
+        }
+
+        if (!Store.stateEquals(merged, server)) {
+          // Cambió algo local mientras la transacción estaba en curso.
+          scheduleSync();
+          return;
+        }
+      }
+
       setStatus('synced');
-    }).catch(function (err) {
-      console.error('[Sync] error al subir:', err);
-      setStatus('error');
-      UI.toast('No se pudieron subir los cambios a la nube.', 'error');
-    });
+      markSynced();
+
+      if (queued) {
+        queued = false;
+        scheduleSync();
+      }
+    }, false);
   }
 
-  var pushSoon = Utils.debounce(pushNow, 900);
+  var scheduleSync = Utils.debounce(syncNow, 700);
 
   /** Se llama desde Store.commit() en cada cambio local. */
   function onLocalChange(fromRemote) {
     if (fromRemote || !settings.enabled || !ref) return;
     setStatus('syncing');
-    pushSoon();
+    scheduleSync();
   }
 
   /** Llega un cambio desde la nube (también el primero al conectar). */
   function onRemote(snapshot) {
+    if (!settings.enabled || !ref) return;
+
     var remote = snapshot.val();
+    var local = Store.getState();
 
     if (!remote) {
-      // La nube está vacía: subimos lo que tenemos localmente.
-      pushNow();
+      // Nodo vacío: subimos lo que tenemos localmente con una transacción.
+      scheduleSync();
       return;
     }
 
-    var remoteAt = Number(remote.updatedAt) || 0;
-    var localAt = Number(Store.getState().updatedAt) || 0;
-
-    if (remoteAt > localAt) {
-      Store.applySnapshot(remote); // no re-sube: commit se marca como remoto
+    if (Store.stateEquals(remote, local)) {
       setStatus('synced');
-    } else if (localAt > remoteAt) {
-      pushNow();
-    } else {
-      setStatus('synced');
+      markSynced();
+      return;
     }
+
+    // Hay diferencias: combinamos en vez de dejar que gane el último entero.
+    scheduleSync();
   }
 
   /* --- Conexión ---------------------------------------------------------- */
@@ -281,7 +373,7 @@ window.App = window.App || {};
         name: 'syncCode',
         label: 'Código de sincronización',
         value: current || generateCode(),
-        placeholder: 'ej: gastos-lupa-7291',
+        placeholder: 'ej: gastos-luna-k7p2m9qz',
         required: true,
         help: 'Largo y difícil de adivinar. Solo minúsculas, números y guiones.',
         actions: [
@@ -322,7 +414,8 @@ window.App = window.App || {};
 
     return UI.choose({
       title: 'Sincronización activa',
-      message: 'Código: ' + settings.code + ' · Estado: ' + statusText() + '.',
+      message: 'Código: ' + settings.code + ' · Estado: ' + statusText() +
+        (lastSyncAt ? ' · Última: ' + new Date(lastSyncAt).toLocaleString('es-AR') : ' · Todavía no sincronizaste') + '.',
       options: [
         { label: '☁️ Sincronizar ahora', value: 'now' },
         { label: '📋 Copiar código', value: 'copy', variant: 'ghost' },
@@ -330,7 +423,7 @@ window.App = window.App || {};
         { label: '🚫 Desconectar', value: 'off', variant: 'danger' }
       ]
     }).then(function (choice) {
-      if (choice === 'now') { pushNow(); UI.toast('Sincronizando…', 'info'); }
+      if (choice === 'now') { syncNow(); UI.toast('Sincronizando…', 'info'); }
       else if (choice === 'copy') copyCode(settings.code);
       else if (choice === 'change') return askCode(settings.code);
       else if (choice === 'off') disable();
@@ -358,6 +451,7 @@ window.App = window.App || {};
 
   function init() {
     loadSettings();
+    loadLastSync();
     setStatus(settings.enabled ? 'connecting' : 'off');
 
     if (!settings.enabled && !welcomeSeen()) {
@@ -369,7 +463,10 @@ window.App = window.App || {};
     if (btn) btn.addEventListener('click', openPanel);
 
     // Al volver la conexión, empujamos lo que haya pendiente.
-    window.addEventListener('online', function () { if (settings.enabled) pushSoon(); });
+    window.addEventListener('online', function () { if (settings.enabled) scheduleSync(); });
+
+    // Refresca el "hace X min" de la cabecera sin recargar.
+    setInterval(renderLastSync, 60 * 1000);
 
     if (settings.enabled) connect();
   }
@@ -380,7 +477,7 @@ window.App = window.App || {};
     openPanel: openPanel,
     enable: enable,
     disable: disable,
-    pushNow: pushNow,
+    pushNow: syncNow,
     isConfigured: isConfigured,
     sanitizeCode: sanitizeCode,
     generateCode: generateCode,

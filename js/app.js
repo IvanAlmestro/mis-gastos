@@ -19,6 +19,8 @@ window.App = window.App || {};
     month: Utils.currentMonthKey(),
     search: '',
     category: 'all',
+    rangeFrom: '',
+    rangeTo: '',
     chartType: 'doughnut',
     grouping: 'group', // 'group' = por categoría · 'sub' = por subcategoría
     evolutionRange: 6, // meses que muestra el gráfico de evolución
@@ -81,6 +83,8 @@ window.App = window.App || {};
   function setMonth(monthKey) {
     ui.month = monthKey || Utils.currentMonthKey();
     $('month-picker').value = ui.month;
+    // Genera los vencimientos de los recurrentes para meses actuales/futuros.
+    Store.ensureRecurringBills(ui.month);
     renderHeader();
     renderView();
   }
@@ -89,6 +93,96 @@ window.App = window.App || {};
   App.setMonth = setMonth;
   App.renderView = renderView;
   App.renderHeader = renderHeader;
+
+  /* --- Exportaciones y copias locales ------------------------------------ */
+
+  function exportBackup() {
+    Utils.downloadFile('backup-gastos-' + Utils.todayISO() + '.json', Store.exportJSON());
+    Store.markExported();
+    UI.toast('Backup descargado. Guardalo fuera del navegador (Drive, mail, etc.).', 'success');
+  }
+
+  function csvCell(value) {
+    return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+  }
+
+  function exportCsv() {
+    var expenses = Store.expenses().slice().sort(function (a, b) {
+      return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+    });
+
+    if (!expenses.length) {
+      UI.toast('Todavía no hay gastos para exportar.', 'info');
+      return;
+    }
+
+    var rows = [['Fecha', 'Descripción', 'Categoría', 'Medio de pago', 'Monto']];
+    expenses.forEach(function (expense) {
+      rows.push([
+        expense.date,
+        expense.description,
+        Store.categoryLabel(expense.categoryId),
+        expense.method,
+        String(expense.amount).replace('.', ',')
+      ]);
+    });
+
+    // BOM + punto y coma: Excel en español abre bien los acentos y las columnas.
+    var csv = '\ufeff' + rows.map(function (row) {
+      return row.map(csvCell).join(';');
+    }).join('\r\n');
+
+    Utils.downloadFile('gastos-' + Utils.todayISO() + '.csv', csv, 'text/csv;charset=utf-8');
+    Store.markExported();
+    UI.toast('Exporté ' + expenses.length + ' gastos a CSV.', 'success');
+  }
+
+  function openSnapshots() {
+    var snapshots = Store.snapshots();
+    var lastExport = Store.lastExportAt();
+    var message = 'Se guardan copias automáticas en este navegador (hasta 8, una cada 10 minutos como máximo). ';
+
+    if (lastExport) {
+      message += 'Última exportación: ' + new Date(lastExport).toLocaleString('es-AR') + '. ';
+    } else {
+      message += 'Todavía no exportaste un backup JSON. ';
+    }
+
+    message += 'Un backup JSON te protege si cambiás de dispositivo, limpiás el navegador o ' +
+      'necesitás volver atrás después de un error.';
+
+    if (!snapshots.length) message += ' Todavía no hay copias locales.';
+
+    var options = [{ label: '⬇︎ Exportar backup ahora', value: 'export' }];
+    snapshots.forEach(function (snapshot) {
+      options.push({
+        label: '↩ ' + new Date(snapshot.at).toLocaleString('es-AR') + ' · ' + snapshot.reason,
+        value: String(snapshot.at),
+        variant: 'ghost'
+      });
+    });
+
+    UI.choose({
+      title: 'Copias locales',
+      message: message,
+      options: options,
+      cancelLabel: 'Cerrar'
+    }).then(function (choice) {
+      if (!choice) return;
+      if (choice === 'export') { exportBackup(); return; }
+
+      UI.confirm({
+        title: '¿Restaurar esta copia?',
+        message: 'Se reemplazan los datos actuales por los de la copia elegida. Antes guardamos una copia del estado actual por las dudas.',
+        confirmLabel: 'Restaurar',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        var done = Store.restoreSnapshot(choice);
+        UI.toast(done ? 'Copia restaurada.' : 'No se pudo restaurar la copia.', done ? 'success' : 'error');
+      });
+    });
+  }
 
   /* --- Eventos globales -------------------------------------------------- */
   function bind() {
@@ -118,10 +212,13 @@ window.App = window.App || {};
     });
 
     // Exportar backup
-    $('btn-export').addEventListener('click', function () {
-      Utils.downloadFile('backup-gastos-' + Utils.todayISO() + '.json', Store.exportJSON());
-      UI.toast('Backup descargado.', 'success');
-    });
+    $('btn-export').addEventListener('click', exportBackup);
+
+    // Exportar gastos a CSV (para abrir en Excel / Google Sheets)
+    $('btn-export-csv').addEventListener('click', exportCsv);
+
+    // Copias locales automáticas
+    $('btn-snapshots').addEventListener('click', openSnapshots);
 
     // Importar backup
     $('btn-import').addEventListener('click', function () {

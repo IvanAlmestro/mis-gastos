@@ -77,6 +77,200 @@ window.App = window.App || {};
     }
   }
 
+  /* --- Presupuesto por categoría ----------------------------------------- */
+
+  /** Suma los gastos del mes por grupo de primer nivel. */
+  function spentByGroup(month) {
+    var result = {};
+    Store.expensesInMonth(month).forEach(function (expense) {
+      var group = Store.groupOfCategory(expense.categoryId);
+      if (!group) return; // las categorías propias no pertenecen a un grupo
+      result[group.id] = Utils.round2((result[group.id] || 0) + expense.amount);
+    });
+    return result;
+  }
+
+  function renderBudgets(month) {
+    var list = $('budget-list');
+    var summary = $('budget-summary');
+    if (!list || !summary) return;
+
+    var groups = Store.groups();
+    var spent = spentByGroup(month);
+    var totalLimit = 0;
+    var totalSpent = 0;
+    var budgeted = 0;
+
+    var rows = groups.map(function (group) {
+      var limit = Store.budgetFor(month, group.id);
+      var used = spent[group.id] || 0;
+      totalLimit += limit;
+      if (limit > 0) budgeted += 1;
+      // El gastado total solo cuenta los grupos (no las categorías propias).
+      totalSpent += used;
+
+      var pct = limit > 0 ? (used / limit) * 100 : 0;
+      var color = limit > 0 ? progressColor(pct) : '#94a3b8';
+      var width = limit > 0 ? Utils.clamp(pct, 0, 100) : 0;
+      var amounts = limit > 0
+        ? '<strong>' + Utils.money(used) + '</strong> / ' + Utils.money(limit)
+        : '<strong>' + Utils.money(used) + '</strong> / sin límite';
+
+      var hint;
+      if (limit <= 0) {
+        hint = 'Sin límite definido para este mes.';
+      } else if (used > limit) {
+        hint = 'Te pasaste por ' + Utils.money(used - limit) + '.';
+      } else {
+        hint = 'Te quedan ' + Utils.money(limit - used) + ' (' + Math.round(pct) + '% usado).';
+      }
+
+      var hintClass = limit > 0 && used > limit ? ' hint-danger' : (limit > 0 && pct >= 85 ? ' hint-warn' : '');
+
+      return '' +
+        '<li class="budget-row" data-group="' + Utils.escapeHtml(group.id) + '">' +
+          '<div class="budget-row-head">' +
+            '<span class="budget-name">' +
+              '<span class="budget-dot" style="background:' + group.color + '"></span>' +
+              Utils.escapeHtml(group.icon + ' ' + group.name) +
+            '</span>' +
+            '<span class="budget-amounts">' + amounts + '</span>' +
+          '</div>' +
+          '<div class="mini-progress" role="progressbar" aria-label="Consumo de ' + Utils.escapeHtml(group.name) + '">' +
+            '<span style="width:' + width + '%;background:' + color + '"></span>' +
+          '</div>' +
+          '<p class="budget-hint' + hintClass + '">' + Utils.escapeHtml(hint) + '</p>' +
+        '</li>';
+    }).join('');
+
+    summary.innerHTML = '' +
+      '<span>Presupuestado: <strong>' + Utils.money(totalLimit) + '</strong></span>' +
+      '<span>Gastado en grupos: <strong>' + Utils.money(totalSpent) + '</strong></span>' +
+      '<span class="badge ' + (budgeted ? 'badge-violet' : 'badge-slate') + '">' +
+        budgeted + ' de ' + groups.length + ' con límite</span>';
+
+    list.innerHTML = rows;
+  }
+
+  function openBudgetEditor() {
+    var month = App.ui.month;
+    var groups = Store.groups();
+
+    var values = {};
+    UI.form({
+      title: 'Límites de ' + Utils.monthLabel(month),
+      message: 'Poné cuánto querés gastar como máximo en cada grupo. Dejá el campo vacío o en 0 para no poner límite.',
+      submitLabel: 'Guardar límites',
+      fields: groups.map(function (group) {
+        var current = Store.budgetFor(month, group.id);
+        return {
+          name: 'budget_' + group.id,
+          label: group.icon + '  ' + group.name,
+          type: 'number',
+          value: current > 0 ? current : '',
+          placeholder: 'Sin límite'
+        };
+      })
+    }).then(function (inputs) {
+      if (!inputs) return;
+      groups.forEach(function (group) {
+        values[group.id] = parseFloat(inputs['budget_' + group.id]);
+      });
+      Store.setBudgets(month, values);
+      UI.toast('Límites guardados.', 'success');
+    });
+  }
+
+  function copyPreviousBudgets() {
+    var month = App.ui.month;
+    var previous = Utils.shiftMonthKey(month, -1);
+    var count = Store.copyBudgets(previous, month);
+    if (!count) {
+      UI.toast('El mes anterior no tiene límites guardados.', 'info');
+      return;
+    }
+    UI.toast('Copié ' + count + (count === 1 ? ' límite' : ' límites') + ' de ' + Utils.monthLabel(previous) + '.', 'success');
+  }
+
+  /* --- Ritmo diario y proyección ----------------------------------------- */
+
+  function renderPace(month) {
+    var content = $('pace-content');
+    var dayBadge = $('pace-day');
+    if (!content || !dayBadge) return;
+
+    if (month !== Utils.currentMonthKey()) {
+      dayBadge.textContent = '—';
+      dayBadge.className = 'badge badge-slate';
+      content.innerHTML = '<p class="empty-state">El ritmo diario se calcula solo para el mes en curso.</p>';
+      return;
+    }
+
+    var parts = month.split('-');
+    var year = parseInt(parts[0], 10);
+    var monthNumber = parseInt(parts[1], 10);
+    var daysInMonth = new Date(year, monthNumber, 0).getDate();
+    var dayOfMonth = new Date().getDate();
+    var daysLeft = Math.max(1, daysInMonth - dayOfMonth + 1);
+
+    var spent = Store.spentInMonth(month);
+    var budget = Utils.round2(Store.carryInToMonth(month) + Store.budgetInMonth(month));
+    var remaining = Utils.round2(budget - spent);
+    var dailyAverage = spent / dayOfMonth;
+    var projection = dailyAverage * daysInMonth;
+    var ideal = budget > 0 ? remaining / daysLeft : 0;
+
+    dayBadge.textContent = 'Día ' + dayOfMonth + ' de ' + daysInMonth;
+    dayBadge.className = 'badge badge-violet';
+
+    var projectionRatio = budget > 0 ? (projection / budget) * 100 : 0;
+    var projectionColor = budget > 0 ? progressColor(projectionRatio) : '#94a3b8';
+
+    var hint;
+    var hintClass = '';
+    if (budget <= 0) {
+      hint = 'Cargá un ingreso este mes para comparar tu ritmo contra el presupuesto.';
+    } else if (remaining < 0) {
+      hint = 'Ya usaste todo el presupuesto. A este ritmo vas a terminar gastando ' +
+        Utils.money(projection) + ' en el mes.';
+      hintClass = ' pace-danger';
+    } else if (projection > budget) {
+      hint = 'A este ritmo vas a gastar ' + Utils.money(projection - budget) +
+        ' más de lo presupuestado. Para llegar bien, gastá hasta ' + Utils.money(Math.max(0, ideal)) +
+        ' por día en los ' + daysLeft + ' días que quedan.';
+      hintClass = ' pace-warn';
+    } else {
+      hint = 'A este ritmo vas a terminar ' + Utils.money(budget - projection) +
+        ' por debajo del presupuesto. Podés gastar hasta ' + Utils.money(Math.max(0, ideal)) +
+        ' por día en los ' + daysLeft + ' días que quedan.';
+      hintClass = ' pace-good';
+    }
+
+    content.innerHTML = '' +
+      '<div class="pace-grid">' +
+        '<div class="pace-stat">' +
+          '<p class="pace-stat-label">Promedio diario</p>' +
+          '<p class="pace-stat-value">' + Utils.money(dailyAverage) + '</p>' +
+        '</div>' +
+        '<div class="pace-stat">' +
+          '<p class="pace-stat-label">Ritmo ideal</p>' +
+          '<p class="pace-stat-value">' + (budget > 0 ? Utils.money(ideal) : '—') + '</p>' +
+        '</div>' +
+        '<div class="pace-stat">' +
+          '<p class="pace-stat-label">Proyección a fin de mes</p>' +
+          '<p class="pace-stat-value"' + (budget > 0 ? ' style="color:' + projectionColor + '"' : '') + '>' +
+            Utils.money(projection) +
+          '</p>' +
+        '</div>' +
+      '</div>' +
+      (budget > 0
+        ? '<div class="mini-progress" role="progressbar" aria-label="Proyección contra presupuesto">' +
+            '<span style="width:' + Utils.clamp(projectionRatio, 0, 100) + '%;background:' + projectionColor + '"></span>' +
+          '</div>'
+        : '') +
+      '<p class="pace-hint' + hintClass + '">' + Utils.escapeHtml(hint) + '</p>';
+  }
+
   /* --- Listado de ingresos ----------------------------------------------- */
 
   function emptyState(message) {
@@ -166,6 +360,9 @@ window.App = window.App || {};
 
     $('income-cancel-edit').addEventListener('click', resetForm);
 
+    $('btn-budget-edit').addEventListener('click', openBudgetEditor);
+    $('btn-budget-copy').addEventListener('click', copyPreviousBudgets);
+
     // Delegación de eventos para editar/eliminar dentro de la lista.
     $('income-list').addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-action]');
@@ -190,6 +387,8 @@ window.App = window.App || {};
   function render() {
     var month = App.ui.month;
     renderBalance(month);
+    renderBudgets(month);
+    renderPace(month);
     renderIncomeList(month);
   }
 

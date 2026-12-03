@@ -130,12 +130,27 @@ window.App = window.App || {};
 
   /* --- Historial --------------------------------------------------------- */
 
-  /** Aplica buscador + filtro de categoría sobre los gastos del mes. */
+  function hasDateRange() {
+    return !!(App.ui.rangeFrom || App.ui.rangeTo);
+  }
+
+  /**
+   * Aplica buscador + categoría sobre los gastos del mes. Si hay un rango de
+   * fechas (Desde/Hasta), busca en TODO el historial en vez de solo el mes.
+   */
   function filteredExpenses(month) {
     var search = (App.ui.search || '').toLowerCase().trim();
     var categoryFilter = App.ui.category || 'all';
+    var from = App.ui.rangeFrom || '';
+    var to = App.ui.rangeTo || '';
+    var globalRange = hasDateRange();
+    var source = globalRange ? Store.expenses() : Store.expensesInMonth(month);
 
-    return Store.expensesInMonth(month).filter(function (e) {
+    return source.filter(function (e) {
+      if (globalRange) {
+        if (from && e.date < from) return false;
+        if (to && e.date > to) return false;
+      }
       if (categoryFilter !== 'all' && e.categoryId !== categoryFilter) return false;
       if (!search) return true;
       var haystack = (e.description + ' ' + Store.categoryLabel(e.categoryId) + ' ' +
@@ -151,17 +166,21 @@ window.App = window.App || {};
     var month = App.ui.month;
     var list = $('expense-list');
     var items = filteredExpenses(month);
-    var totalMonth = Store.spentInMonth(month);
+    var rangeActive = hasDateRange();
+    var total = Utils.money(Utils.sum(items, function (e) { return e.amount; }));
 
     $('expense-count').textContent = items.length === 1
-      ? '1 movimiento · ' + Utils.money(Utils.sum(items, function (e) { return e.amount; }))
-      : items.length + ' movimientos · ' + Utils.money(Utils.sum(items, function (e) { return e.amount; }));
+      ? '1 movimiento · ' + total
+      : items.length + ' movimientos · ' + total;
+    $('filter-range-clear').classList.toggle('hidden', !rangeActive);
 
     if (!items.length) {
       list.innerHTML = '<li class="empty-state">' +
-        (Store.expensesInMonth(month).length
-          ? 'Ningún gasto coincide con el filtro.'
-          : 'Sin gastos en este mes. ¡Anotá el primero arriba!') +
+        (rangeActive
+          ? 'Ningún gasto coincide con ese rango de fechas y filtros.'
+          : (Store.expensesInMonth(month).length
+              ? 'Ningún gasto coincide con el filtro.'
+              : 'Sin gastos en este mes. ¡Anotá el primero arriba!')) +
         '</li>';
       return;
     }
@@ -403,6 +422,23 @@ window.App = window.App || {};
       renderList();
     });
 
+    // Rango de fechas: busca en todo el historial (no solo en el mes elegido).
+    $('filter-from').addEventListener('change', function (ev) {
+      App.ui.rangeFrom = ev.target.value || '';
+      renderList();
+    });
+    $('filter-to').addEventListener('change', function (ev) {
+      App.ui.rangeTo = ev.target.value || '';
+      renderList();
+    });
+    $('filter-range-clear').addEventListener('click', function () {
+      App.ui.rangeFrom = '';
+      App.ui.rangeTo = '';
+      $('filter-from').value = '';
+      $('filter-to').value = '';
+      renderList();
+    });
+
     // Editar / duplicar / eliminar desde el historial
     $('expense-list').addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-action]');
@@ -432,6 +468,8 @@ window.App = window.App || {};
     fillMethodSelect($('expense-method'));
     renderCategoryChips();
     renderFilters();
+    $('filter-from').value = App.ui.rangeFrom || '';
+    $('filter-to').value = App.ui.rangeTo || '';
     renderList();
   }
 

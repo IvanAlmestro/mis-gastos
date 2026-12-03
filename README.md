@@ -5,6 +5,8 @@ mensual.
 
 Funciona directamente en el navegador, sin backend ni base de datos: **todos los datos
 se guardan en `localStorage`** y se pueden respaldar/restaurar con un archivo JSON.
+Incluye **presupuesto por categoría**, **ritmo diario y proyección**, **gastos fijos
+recurrentes**, búsqueda por rango de fechas, exportación a CSV y copias locales automáticas.
 
 ---
 
@@ -41,17 +43,17 @@ Luego abrí <http://localhost:8080>.
 └── js/
     ├── core/               # Motor de la app (no depende de las pantallas)
     │   ├── utils.js        # Funciones puras: fechas, moneda es-AR, ids, escape de HTML
-    │   ├── store.js        # Estado central + persistencia en localStorage + backup
+    │   ├── store.js        # Estado central + persistencia, merge de sync, copias y backup
     │   ├── ui.js           # Toasts y modales reutilizables (confirm / choose / form)
     │   ├── charts.js       # Envoltorio de Chart.js (torta y barras horizontales)
     │   ├── theme.js        # Modo claro / oscuro (preferencia guardada + preferencia del SO)
     │   ├── firebase-config.js  # ⚙️ Tus credenciales de Firebase (lo completás vos)
     │   └── sync.js         # Sincronización opcional entre dispositivos (Firebase)
     ├── views/              # Una pantalla por archivo
-    │   ├── budget.js       # Vista 1 · Resumen de balance + ingresos
+    │   ├── budget.js       # Vista 1 · Resumen, ingresos, límites y ritmo del mes
     │   ├── expenses.js     # Vista 2 · Anotador rápido de gastos + historial
     │   ├── stats.js        # Vista 3 · Estadísticas y diagnósticos
-    │   └── bills.js        # Vista 4 · Agenda de vencimientos
+    │   └── bills.js        # Vista 4 · Vencimientos + gastos fijos recurrentes
     └── app.js              # Arranque, navegación, selector de mes y backup
 ```
 
@@ -75,6 +77,13 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
   *sobrante de meses anteriores + ingresos del mes* y el saldo restante es ese
   presupuesto menos los gastos del mes. Así, si en diciembre no cargaste un ingreso
   nuevo, el saldo sigue mostrando lo que quedó de noviembre en vez de dar negativo.
+- **Límites por categoría**: definí cuánto querés gastar como máximo en cada uno de los
+  7 grupos (Comida, Social, Fijos, Transporte, Actividad física, Antojo, Otros). Cada
+  grupo muestra su barra de consumo con el mismo código de colores y avisa cuánto queda
+  o cuánto te pasaste. El botón **⧉ Copiar mes anterior** trae los límites del mes previo.
+- **Ritmo diario y proyección** (solo para el mes en curso): promedio gastado por día,
+  ritmo ideal para llegar a fin de mes, proyección según lo gastado hasta hoy y una
+  sugerencia de cuánto podés gastar por día en los días que quedan.
 
 ### 2. Anotador rápido de gastos
 - Formulario pensado para cargar un gasto en segundos: descripción, monto,
@@ -95,6 +104,9 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - Historial con **buscador** (descripción, grupo/subcategoría o medio de pago), **filtro por
   subcategoría** agrupado y botones de **editar**, **duplicar** (⧉, copia el gasto al
   formulario con la fecha de hoy para volver a cargarlo) y **eliminar**.
+- **Búsqueda por rango de fechas (Desde / Hasta)**: al elegir fechas, el buscador recorre
+  **todo el historial** en vez de limitarse al mes seleccionado. El botón *Limpiar rango*
+  vuelve a la vista normal del mes.
 - **Deshacer al eliminar**: el gasto se borra al instante y queda un aviso con el botón
   **Deshacer** durante unos segundos. Lo mismo aplica a ingresos y vencimientos, así que
   ya no hace falta confirmar cada borrado con un modal.
@@ -113,25 +125,78 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
     con el promedio por compra.
   - **Categoría de mayor impacto** → la que consume el mayor porcentaje del presupuesto.
 
-### 4. Agenda de vencimientos
-- Alta de vencimientos con **servicio/concepto**, **monto estimado**, **fecha** y
-  **estado** (Pendiente / Pagado).
+### 4. Agenda de vencimientos y gastos fijos
+- Alta de vencimientos con **servicio/concepto**, **monto estimado**, **fecha**,
+  **categoría**, **medio de pago** y **estado** (Pendiente / Pagado).
+- Botón **⧉ Duplicar** que copia el vencimiento al formulario para el **mes siguiente**
+  (ajustando el día si el mes es más corto), ideal para cargar rápido el próximo período.
 - **Alertas visuales automáticas**: etiqueta **amarilla** si vence dentro de los próximos
   5 días, **roja** si está vencido, y un contador en la pestaña con lo que requiere atención.
 - Botón **“✓ Pagar”** que pregunta si querés **descontar automáticamente el monto como gasto**
-  en *Fijos · Otro* con el medio de pago por defecto. También se puede deshacer el pago
-  (y elimina el gasto asociado).
+  usando la **categoría y el medio de pago del vencimiento**. También se puede deshacer el
+  pago (y elimina el gasto asociado).
 - Resumen de total pendiente, vencidos y próximos a vencer.
+- **Gastos fijos recurrentes**: creá una plantilla (nombre, monto, categoría, medio y día
+  del mes). La app genera **un vencimiento por mes** de forma idempotente (no duplica si ya
+  existe) y solo para meses actuales o futuros. Se pueden **pausar/activar**, editar o
+  eliminar; al eliminar la plantilla no se borran los vencimientos ya generados.
 
 ### Extras
 - **Modo oscuro** completo (ver más abajo).
-- **Sincronización opcional** entre PC y celular con Firebase (botón **☁️**; ver más abajo).
+- **Sincronización opcional** entre PC y celular con Firebase (botón **☁️**; ver más abajo),
+  con **merge por ítem** y la **última sincronización visible** en la cabecera.
 - **Exportar / Importar backup JSON** desde la tuerquita **⚙️** de la cabecera (con confirmación antes de reemplazar datos).
+- **Exportar gastos a CSV** (⚙️ → *Exportar gastos*): planilla compatible con Excel / Google
+  Sheets, con fecha, descripción, categoría, medio de pago y monto.
+- **Copias locales automáticas** (⚙️ → *Copias locales*): se guarda un snapshot del estado
+  como máximo cada 10 minutos (hasta 8) y se puede **restaurar** cualquiera desde el menú.
+  Antes de restaurar o importar se guarda una copia del estado actual por las dudas.
 - **Botón flotante “＋ Gasto”** visible en todas las vistas (se oculta en *Gastos*, donde el
   formulario ya está a la vista): lleva al anotador y deja el cursor en la descripción.
 - Atajos de teclado **1–4** para cambiar de vista, **N** para anotar un gasto y **D** para
   alternar el tema.
 - Diseño responsive, estados vacíos cuidados y notificaciones (toasts).
+
+---
+
+## 💾 Backups y cuándo se pueden perder los datos
+
+**¿Para qué sirve el backup?** Para tener una copia de tus datos **fuera del navegador**.
+`localStorage` vive dentro de un navegador, en un dispositivo y en un origen concreto, así
+que no sirve como archivo personal a largo plazo. El JSON exportado te permite:
+
+- recuperar todo si cambiás de celular, de PC o de navegador;
+- volver a cargar los datos si limpiás la caché o el almacenamiento del sitio;
+- conservar un histórico aunque la app cambie de dominio (por ejemplo, pasar de abrir
+  `index.html` con `file://` a usarla en GitHub Pages);
+- volver atrás después de una importación equivocada o de un error propio.
+
+**¿Cuándo se pueden borrar o perder los datos?**
+
+- **Limpieza del navegador**: al borrar “datos de sitios”, caché o historial con la opción
+  de almacenamiento incluida, `localStorage` se elimina.
+- **Modo privado / incógnito**: lo cargado desaparece al cerrar la ventana.
+- **Cambio de dispositivo, navegador o perfil**: cada uno tiene su propio `localStorage`;
+  no se comparte solo. Tampoco se comparte entre `file://`, `localhost` y el dominio publicado.
+- **Desinstalar el navegador o la app**: se pierden los datos guardados por ese navegador.
+- **Importar un backup viejo o usar “Reset”**: reemplaza el estado actual. La app guarda
+  una copia previa automáticamente, pero conviene exportar antes igual.
+- **Sincronización**: si dos dispositivos editan **el mismo ítem** casi al mismo tiempo,
+  gana el cambio con `updatedAt` más nuevo. El merge por ítem evita que se borren altas
+  distintas, pero no puede conservar dos versiones del mismo registro.
+- **Almacenamiento lleno o datos corruptos**: casos raros, pero posibles si el navegador
+  queda sin espacio o el JSON guardado se daña.
+
+**Diferencia entre los dos tipos de copia:**
+
+| Copia | Dónde vive | Sirve para |
+|---|---|---|
+| **Snapshot local** (⚙️ → *Copias locales*) | En el mismo navegador | Deshacer errores, importaciones o resets recientes |
+| **Backup JSON** (⚙️ → *Exportar backup*) | Archivo tuyo (Drive, mail, pendrive…) | Cambio de dispositivo, limpieza del navegador, respaldo a largo plazo |
+
+El **CSV** es solo una exportación de gastos para analizar en una planilla: **no** sirve
+para restaurar la app. Se recomienda exportar un **JSON** cada tanto (por ejemplo, una vez
+por mes o después de cargar movimientos importantes) y guardarlo fuera del navegador.
 
 ---
 
@@ -182,8 +247,8 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=9`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=10`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=10`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=11`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
 
 > **Deploy:** el workflow tiene dos pasos (`build` sube el artifact y `deploy` lo
@@ -208,24 +273,30 @@ La app puede mantener los datos iguales en todos tus dispositivos usando
 1. La primera vez que abrís la app aparece una **bienvenida** que explica para qué sirve
    el código. Tocá **☁️ Activar sincronización** (o el botón **☁️** de la cabecera cuando
    quieras).
-2. La app ya propone un código aleatorio tipo `gastos-lupa-7291`. Podés tocar
+2. La app ya propone un código aleatorio largo tipo `gastos-luna-k7p2m9qz`. Podés tocar
    **🎲 Generar otro** si no te gusta, o **📋 Copiar código** para llevarlo a otro
    dispositivo. Usá el **mismo código** en todos tus dispositivos: es como tu usuario.
 3. Listo. Los cambios se suben solos y bajan en el otro dispositivo. El ícono muestra el
-   estado: ✅ sincronizado · 🔄 subiendo · ⏳ conectando · ⚠️ error · ☁️ desactivado.
-   Con la sync activa, el botón ☁️ también tiene **📋 Copiar código** y **✏️ Cambiar código**.
+   estado: ✅ sincronizado · 🔄 subiendo · ⏳ conectando · ⚠️ error · ☁️ desactivado, y al
+   lado se ve **hace cuánto** fue la última sincronización. Con la sync activa, el botón ☁️
+   también tiene **📋 Copiar código** y **✏️ Cambiar código**.
 
-Resolución de conflictos: gana el **último cambio** (se compara `updatedAt`). Para una
-persona usando 2 dispositivos alcanza y sobra.
+**Resolución de conflictos:** la sincronización ya **no sube el estado completo a ciegas**.
+Cada cambio se combina con una **transacción de Firebase** y un **merge por ítem**: se
+comparan los `updatedAt` de cada gasto, ingreso, vencimiento, presupuesto o recurrente, y
+se respetan los **tombstones** (marcas de borrado). Así, si un dispositivo carga un gasto
+y el otro carga otro distinto casi al mismo tiempo, **se conservan los dos**. Solo si se
+edita **el mismo registro** en ambos lados gana la versión con `updatedAt` más nuevo.
 
 ### Para pasárselo a amigos (sin crear cuentas)
 Mandales solo el link <https://ivanalmestro.github.io/mis-gastos/>, **sin tu código**.
 Cada amigo abre la app, toca ☁️ y genera **su propio código**: así cada uno ve solamente
 sus datos y no se pisan entre todos. No hace falta Firebase Auth ni registrarse.
 
-Si en cambio varios usan **el mismo código**, verán los datos de todos y, como se sube el
-estado completo en cada cambio, el último que escriba puede sobrescribir lo que cargó otro.
-Para grupos de más de una persona conviene un código por persona.
+Si en cambio varios usan **el mismo código**, verán y compartirán los datos de todos. El
+merge por ítem reduce las pisadas, pero si dos personas editan el mismo registro a la vez
+una de las dos versiones va a ganar. Para grupos de más de una persona conviene un código
+por persona.
 
 ### Configurar Firebase (5 minutos, una sola vez)
 1. Entrá a <https://console.firebase.google.com> y **creá un proyecto** (podés desactivar
@@ -272,23 +343,31 @@ salgan de tu dispositivo**, no configures esta sección: la app sigue siendo 100
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "updatedAt": 1794861374900,
-  "categories": [{ "id": "comida-supermercado", "name": "Súper/Despensa", "icon": "🛒", "color": "#10b981", "parentId": "comida", "custom": false }],
-  "incomes":  [{ "id": "inc_x", "date": "2026-11-01", "amount": 150000, "concept": "Transferencia mensual", "note": "" }],
-  "expenses": [{ "id": "exp_y", "date": "2026-11-03", "amount": 18000, "description": "Súper", "categoryId": "comida-supermercado", "method": "Débito / Transferencia", "billId": null }],
-  "bills":    [{ "id": "bill_z", "name": "Internet", "amount": 12000, "dueDate": "2026-11-20", "status": "pendiente", "paidAt": null, "expenseId": null }]
+  "categories": [{ "id": "comida-supermercado", "name": "Súper/Despensa", "icon": "🛒", "color": "#10b981", "parentId": "comida", "custom": false, "updatedAt": 1794861374900 }],
+  "incomes":  [{ "id": "inc_x", "date": "2026-11-01", "amount": 150000, "concept": "Transferencia mensual", "note": "", "updatedAt": 1794861374900 }],
+  "expenses": [{ "id": "exp_y", "date": "2026-11-03", "amount": 18000, "description": "Súper", "categoryId": "comida-supermercado", "method": "Débito / Transferencia", "billId": null, "updatedAt": 1794861374900 }],
+  "bills":    [{ "id": "bill_z", "name": "Internet", "amount": 12000, "dueDate": "2026-11-20", "status": "pendiente", "paidAt": null, "expenseId": null, "categoryId": "fijos-internet", "method": "Débito / Transferencia", "templateId": null, "updatedAt": 1794861374900 }],
+  "budgets":  [{ "id": "budget_2026-11_comida", "month": "2026-11", "groupId": "comida", "amount": 80000, "updatedAt": 1794861374900 }],
+  "recurring": [{ "id": "rec_x", "name": "Alquiler", "amount": 200000, "categoryId": "fijos-alquiler", "method": "Débito / Transferencia", "day": 5, "active": true, "generatedMonths": ["2026-11"], "updatedAt": 1794861374900 }],
+  "tombstones": { "expenses": { "exp_viejo": 1794861374900 } }
 }
 ```
 
 Los grupos (Comida, Social, Fijos, Transporte, Actividad física, Antojo, Otros) son
 definiciones fijas en `js/core/store.js`; cada gasto guarda la **subcategoría** en
-`categoryId`. Al importar o cargar desde `localStorage`, el estado se **normaliza**: se
-garantizan todas las subcategorías por defecto, se migran las categorías de versiones
-anteriores (*Alimentación / Súper* → *Comida · Súper/Despensa*, *Facturas / Servicios* →
-*Fijos · Otro*, etc.), se convierte *Mercado Pago / Billetera* a *Débito / Transferencia* y
-cualquier categoría inexistente se reasigna a *Otros*. El campo `updatedAt` (marca del
-último cambio) es el que usa la sincronización para decidir qué versión gana.
+`categoryId`. Al importar o cargar desde `localStorage`, el estado se **normaliza** y se
+migra solo desde la versión 1: se garantizan todas las subcategorías por defecto, se
+convierten las categorías viejas (*Alimentación / Súper* → *Comida · Súper/Despensa*,
+*Facturas / Servicios* → *Fijos · Otro*, etc.), se pasa *Mercado Pago / Billetera* a
+*Débito / Transferencia* y cualquier categoría inexistente se reasigna a *Otros*.
+
+Cada entidad tiene su **`updatedAt`** (marca del último cambio). La sincronización lo usa
+para combinar por ítem, y `tombstones` guarda la fecha de los borrados para que un
+dispositivo atrasado no “resucite” datos eliminados. Los presupuestos se identifican por
+`month` + `groupId`, y los recurrentes recuerdan en `generatedMonths` qué meses ya
+generaron para no duplicar vencimientos.
 
 ---
 
@@ -298,6 +377,10 @@ cualquier categoría inexistente se reasigna a *Otros*. El campo `updatedAt` (ma
   Así la app se abre con doble clic y no hay `npm install` ni bundler.
 - **Un solo origen de verdad.** Todo cambio de datos pasa por `Store.commit()`, que
   persiste en `localStorage` y notifica a la UI. Ningún módulo escribe el estado directamente.
+- **Sync sin pisadas.** El estado remoto se combina con una transacción de Firebase y un
+  merge determinista por entidad (`Store.mergeStates`), no se reemplaza el árbol completo.
+- **Copias en capas.** Snapshots automáticos dentro del navegador para errores recientes y
+  backup JSON fuera del dispositivo para cambios de equipo u origen.
 - **Re-render por vista.** Al cambiar de datos solo se vuelve a pintar la vista activa,
   lo que evita perder el foco mientras se escribe en el buscador.
 - **Modales con Promesas.** `UI.confirm()`, `UI.choose()` y `UI.form()` devuelven promesas,
@@ -311,14 +394,16 @@ cualquier categoría inexistente se reasigna a *Otros*. El campo `updatedAt` (ma
 
 ## 🧪 Verificación
 
-Se corrió una batería de pruebas de humo con `jsdom` sobre el `index.html` real,
-cubriendo las 4 vistas: alta/edición/borrado de gastos e ingresos, buscador y filtros,
-creación de categorías propias, gráfico y diagnósticos, alertas y pago de vencimientos
-(con descuento automático y deshacer), navegación de meses, persistencia, backup/import,
-el **modo oscuro** (toggle, persistencia, recoloreo del gráfico, icono/ARIA y atajo `D`) y
-la **sincronización** (botón, degradación elegante sin configurar y saneado del código).
+Se probó el **Store v2** con 36 pruebas sin navegador: presupuestos y copia entre meses,
+generación idempotente de recurrentes, merge por ítem con `updatedAt`, tombstones,
+snapshots, importación y reset.
 
-Además se probó con **Chrome headless (Puppeteer)** en escritorio y en celular (390 px):
-el botón flotante y el atajo `N`, la duplicación de gastos, el **Deshacer** al eliminar y
-el gráfico de evolución con su comparación mensual, verificando que no haya desbordes
-horizontales ni errores de consola.
+También se corrió una batería **E2E con Chrome headless (Puppeteer)** sobre el
+`index.html` real, cubriendo las 4 vistas: alta/edición/borrado de gastos e ingresos,
+buscador y filtros, **rango de fechas global**, creación de categorías propias, gráfico y
+diagnósticos, **límites por categoría** y **ritmo/proyección**, **gastos recurrentes**,
+vencimientos con categoría/medio y **duplicar**, pago con descuento automático y deshacer,
+navegación de meses, persistencia, **exportación CSV**, panel de **copias locales**,
+backup/import, el **modo oscuro** (toggle, persistencia, recoloreo del gráfico, icono/ARIA
+y atajo `D`) y la **sincronización** (botón, códigos largos, última sync visible,
+degradación elegante sin configurar), verificando que no haya errores de consola.

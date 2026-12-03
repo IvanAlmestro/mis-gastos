@@ -84,6 +84,8 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - **Ritmo diario y proyección** (solo para el mes en curso): promedio gastado por día,
   ritmo ideal para llegar a fin de mes, proyección según lo gastado hasta hoy y una
   sugerencia de cuánto podés gastar por día en los días que quedan.
+- El orden de la pantalla prioriza **registrar ingresos primero**; después vienen los
+  límites por categoría y el ritmo del mes.
 
 ### 2. Anotador rápido de gastos
 - Formulario pensado para cargar un gasto en segundos: descripción, monto,
@@ -156,6 +158,9 @@ en `index.html`. `core/` es el motor y `views/` las pantallas.
 - Atajos de teclado **1–4** para cambiar de vista, **N** para anotar un gasto y **D** para
   alternar el tema.
 - Diseño responsive, estados vacíos cuidados y notificaciones (toasts).
+- **Diseño pensado para celular**: cabecera compacta, las 4 pestañas siempre visibles,
+  formularios en dos columnas, listas con el monto arriba y las acciones debajo, botones
+  táctiles, inputs de 16 px (evita el zoom de iOS) y modales con scroll.
 
 ---
 
@@ -247,8 +252,8 @@ El repo ya incluye el workflow `.github/workflows/deploy-pages.yml` y `.nojekyll
 > archivo `.nojekyll` evita que Jekyll interfiera con las carpetas `css/` y `js/`.
 
 > **Caché:** GitHub Pages sirve los archivos con `cache-control: max-age=600` (10 min).
-> Por eso `index.html` carga el CSS y los JS con `?v=10`. **Cada vez que modifiques
-> código, subí ese número** (por ejemplo `?v=11`) en todas las etiquetas: así los
+> Por eso `index.html` carga el CSS y los JS con `?v=11`. **Cada vez que modifiques
+> código, subí ese número** (por ejemplo `?v=12`) en todas las etiquetas: así los
 > dispositivos descargan la versión nueva sin esperar ni hacer "recarga forzada".
 
 > **Deploy:** el workflow tiene dos pasos (`build` sube el artifact y `deploy` lo
@@ -407,3 +412,7 @@ navegación de meses, persistencia, **exportación CSV**, panel de **copias loca
 backup/import, el **modo oscuro** (toggle, persistencia, recoloreo del gráfico, icono/ARIA
 y atajo `D`) y la **sincronización** (botón, códigos largos, última sync visible,
 degradación elegante sin configurar), verificando que no haya errores de consola.
+
+Además hay **19 pruebas E2E de diseño celular** a 390 px y 320 px: orden de Resumen,
+cabecera compacta, pestañas sin scroll, formularios en dos columnas, filas legibles,
+botones táctiles, modales con scroll y ausencia de desborde horizontal.

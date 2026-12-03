@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=10" />
+  <link rel="stylesheet" href="css/styles.css?v=11" />
 </head>
 
 <body class="min-h-screen font-sans antialiased">
@@ -127,11 +127,17 @@
 
     <!-- Pestañas / navegación principal -->
     <nav id="tabs" class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2 sm:px-6 lg:px-8" role="tablist">
-      <button type="button" class="tab" data-view="resumen" aria-selected="true">📊 Resumen</button>
-      <button type="button" class="tab" data-view="gastos" aria-selected="false">🧾 Gastos</button>
-      <button type="button" class="tab" data-view="estadisticas" aria-selected="false">📈 Estadísticas</button>
+      <button type="button" class="tab" data-view="resumen" aria-selected="true">
+        <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">Resumen</span>
+      </button>
+      <button type="button" class="tab" data-view="gastos" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">🧾</span><span class="tab-label">Gastos</span>
+      </button>
+      <button type="button" class="tab" data-view="estadisticas" aria-selected="false">
+        <span class="tab-icon" aria-hidden="true">📈</span><span class="tab-label">Estadísticas</span>
+      </button>
       <button type="button" class="tab" data-view="vencimientos" aria-selected="false">
-        📅 Vencimientos
+        <span class="tab-icon" aria-hidden="true">📅</span><span class="tab-label">Vencimientos</span>
         <span id="bills-badge" class="tab-badge hidden">0</span>
       </button>
     </nav>
@@ -185,35 +191,7 @@
         </article>
       </div>
 
-      <!-- Presupuesto por categoría + ritmo diario del mes -->
-      <div class="grid gap-6 lg:grid-cols-5">
-        <div class="card lg:col-span-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="section-title">Límites por categoría</h2>
-              <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Definí cuánto querés gastar como máximo en cada grupo este mes.
-              </p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-budget-copy" type="button" class="btn btn-ghost btn-sm"
-                      title="Copiar los límites del mes anterior">⧉ Copiar mes anterior</button>
-              <button id="btn-budget-edit" type="button" class="btn btn-ghost btn-sm">✎ Editar límites</button>
-            </div>
-          </div>
-          <div id="budget-summary" class="mt-4"></div>
-          <ul id="budget-list" class="mt-3 space-y-3"></ul>
-        </div>
-
-        <div class="card lg:col-span-2">
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="section-title">Ritmo del mes</h2>
-            <span id="pace-day" class="badge badge-slate">—</span>
-          </div>
-          <div id="pace-content" class="mt-4 space-y-3"></div>
-        </div>
-      </div>
-
+      <!-- Ingresos del mes (primero: es lo más importante para el presupuesto) -->
       <div class="grid gap-6 lg:grid-cols-5">
 
         <!-- Formulario de ingresos -->
@@ -268,6 +246,35 @@
           <ul id="income-list" class="mt-4 divide-y divide-slate-100 dark:divide-slate-800"></ul>
         </div>
       </div>
+
+      <!-- Presupuesto por categoría + ritmo diario del mes -->
+      <div class="grid gap-6 lg:grid-cols-5">
+        <div class="card lg:col-span-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="section-title">Límites por categoría</h2>
+              <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                Definí cuánto querés gastar como máximo en cada grupo este mes.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-budget-copy" type="button" class="btn btn-ghost btn-sm"
+                      title="Copiar los límites del mes anterior">⧉ Copiar mes anterior</button>
+              <button id="btn-budget-edit" type="button" class="btn btn-ghost btn-sm">✎ Editar límites</button>
+            </div>
+          </div>
+          <div id="budget-summary" class="mt-4"></div>
+          <ul id="budget-list" class="mt-3 space-y-3"></ul>
+        </div>
+
+        <div class="card lg:col-span-2">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="section-title">Ritmo del mes</h2>
+            <span id="pace-day" class="badge badge-slate">—</span>
+          </div>
+          <div id="pace-content" class="mt-4 space-y-3"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ===================================================================
@@ -282,8 +289,8 @@
           <button id="expense-cancel-edit" type="button" class="btn btn-ghost btn-sm hidden">Cancelar edición</button>
         </div>
 
-        <form id="expense-form" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12" autocomplete="off">
-          <div class="sm:col-span-2 lg:col-span-4">
+        <form id="expense-form" class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-12" autocomplete="off">
+          <div class="col-span-2 sm:col-span-2 lg:col-span-4">
             <label class="label" for="expense-description">Descripción</label>
             <input id="expense-description" name="expenseDescription" type="text" class="input"
                    placeholder="Ej: Súper de la semana" required />
@@ -306,7 +313,7 @@
             <select id="expense-method" name="expenseMethod" class="input"></select>
           </div>
 
-          <div class="sm:col-span-2 lg:col-span-12">
+          <div class="col-span-2 sm:col-span-2 lg:col-span-12">
             <button id="expense-submit" type="submit" class="btn btn-primary w-full sm:w-auto">＋ Agregar gasto</button>
             <span class="ml-0 mt-2 block text-xs text-slate-400 sm:ml-3 sm:mt-0 sm:inline dark:text-slate-500">
               Tip: elegí la categoría con un clic y presioná <kbd class="kbd">Enter</kbd> para guardar.
@@ -327,12 +334,12 @@
           <span id="expense-count" class="badge badge-slate">0 movimientos</span>
         </div>
 
-        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div class="sm:col-span-2">
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div class="col-span-2 sm:col-span-2">
             <label class="label" for="search-input">Buscar</label>
             <input id="search-input" type="search" class="input" placeholder="Descripción, categoría o medio de pago…" />
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label class="label" for="filter-category">Filtrar por categoría</label>
             <select id="filter-category" class="input"></select>
           </div>
@@ -575,21 +582,21 @@
        abriendo el archivo index.html directamente (file://) sin servidor.
        core/ = motor (estado, ui, tema, gráficos, sync) · views/ = pantallas.
 
-       El "?v=10" es un cache-buster: GitHub Pages sirve los archivos con
+       El "?v=11" es un cache-buster: GitHub Pages sirve los archivos con
        cache de 10 minutos, así que al cambiar código hay que subir el número
        para que los dispositivos descarguen la versión nueva sin esperar.
        ===================================================================== -->
-  <script src="js/core/utils.js?v=10"></script>
-  <script src="js/core/store.js?v=10"></script>
-  <script src="js/core/ui.js?v=10"></script>
-  <script src="js/core/charts.js?v=10"></script>
-  <script src="js/core/theme.js?v=10"></script>
-  <script src="js/core/firebase-config.js?v=10"></script>
-  <script src="js/core/sync.js?v=10"></script>
-  <script src="js/views/budget.js?v=10"></script>
-  <script src="js/views/expenses.js?v=10"></script>
-  <script src="js/views/stats.js?v=10"></script>
-  <script src="js/views/bills.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
+  <script src="js/core/utils.js?v=11"></script>
+  <script src="js/core/store.js?v=11"></script>
+  <script src="js/core/ui.js?v=11"></script>
+  <script src="js/core/charts.js?v=11"></script>
+  <script src="js/core/theme.js?v=11"></script>
+  <script src="js/core/firebase-config.js?v=11"></script>
+  <script src="js/core/sync.js?v=11"></script>
+  <script src="js/views/budget.js?v=11"></script>
+  <script src="js/views/expenses.js?v=11"></script>
+  <script src="js/views/stats.js?v=11"></script>
+  <script src="js/views/bills.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 </html>
